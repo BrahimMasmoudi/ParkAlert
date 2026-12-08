@@ -54,6 +54,16 @@ vi.mock('../../src/infrastructure/entry-points/index', () => {
         mockAudits.push(log);
       },
     },
+    preRegistrationRepository: {
+      getByEmail: async () => null,
+      upsert: async () => {},
+      delete: async () => {},
+      listAll: async () => [],
+    },
+    authAdminPort: {
+      getUidByEmail: async () => null,
+      setAccountDisabled: async () => {},
+    },
     fineRepository: {
       hasUnpaidFines: async () => false,
     },
@@ -64,7 +74,7 @@ import { approveTransfer } from '../../src/infrastructure/entry-points/car/appro
 import { acknowledgeTransfer } from '../../src/infrastructure/entry-points/car/acknowledge-transfer';
 import { rejectTransfer } from '../../src/infrastructure/entry-points/car/reject-transfer';
 import { requestOwnershipTransfer } from '../../src/infrastructure/entry-points/car/request-ownership-transfer';
-import { setUserRole } from '../../src/infrastructure/entry-points/user/set-user-role';
+import { provisionUser } from '../../src/infrastructure/entry-points/user/provision-user';
 import { updateUserProfile } from '../../src/infrastructure/entry-points/user/update-user-profile';
 import { dismissReport } from '../../src/infrastructure/entry-points/report/dismiss-report';
 
@@ -136,13 +146,13 @@ describe('US1: Error Mapping & Identity Payload Precedence', () => {
     expect(mockCars.get('AB123CD').transferToOwnerId).toBe('owner-b');
   });
 
-  it('enforces unauthenticated checks and domain error mapping on setUserRole, updateUserProfile, and dismissReport', async () => {
-    await expect(setUserRole.run({ auth: null, data: { role: 'owner' } } as any)).rejects.toMatchObject({
+  it('enforces unauthenticated checks and domain error mapping on provisionUser, updateUserProfile, and dismissReport', async () => {
+    await expect(provisionUser.run({ auth: null, data: {} } as any)).rejects.toMatchObject({
       code: 'unauthenticated',
     });
     await expect(
-      setUserRole.run({ auth: { uid: 'owner-a', token: {} }, data: { role: 'police' } } as any)
-    ).rejects.toMatchObject({ code: 'already-exists' });
+      provisionUser.run({ auth: { uid: 'owner-a', token: { email: 'a@test.com', email_verified: true } }, data: {} } as any)
+    ).resolves.toMatchObject({ ok: true, uid: 'owner-a', roles: ['owner'] });
 
     await expect(updateUserProfile.run({ auth: null, data: {} } as any)).rejects.toMatchObject({
       code: 'unauthenticated',

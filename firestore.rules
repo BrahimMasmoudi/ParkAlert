@@ -6,8 +6,12 @@ rules_version = '2';
 //
 // Collection: users/{userId}
 //   - uid: string
-//   - roles: list<string> (multi-role array, e.g. ['police', 'owner'], ['agent', 'owner'], ['owner'])
+//   - roles: list<string> (multi-role array, e.g. ['admin'], ['police', 'owner'], ['agent', 'owner'], ['owner'])
+//   - status: string ('active' | 'disabled', optional; missing defaults to 'active')
 //   - Writes are restricted to Cloud Functions (Admin SDK).
+//
+// Collection: pre_registrations/{email}
+//   - Server-only pre-registered staff records (no client read or write access).
 //
 // Collection: reports/{reportId}
 //   - agentId: string
@@ -46,6 +50,12 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
 
+    // Check if userData represents an active (non-disabled) user
+    function isActiveUser(userData) {
+      return userData is map &&
+        userData.get('status', 'active') != 'disabled';
+    }
+
     // Check if userData contains the requested role in its `roles` list
     function hasRoleInData(userData, role) {
       return userData is map &&
@@ -54,10 +64,11 @@ service cloud.firestore {
         role in userData.roles;
     }
 
-    // Null-safe role check: verifies user document exists before reading its data
+    // Null-safe role check: verifies user document exists, is active, and has the requested role
     function hasRole(role) {
       return isSecureRequest() &&
         exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        isActiveUser(getUserData()) &&
         hasRoleInData(getUserData(), role);
     }
 
@@ -67,10 +78,16 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      // Allow authenticated users to read profiles (needed for local VueFire search)
-      allow read: if isSecureRequest();
-      // All writes are done via Cloud Functions (setUserRole)
+      // Users can read their own profile (even if disabled, so the client listener can observe status == 'disabled' and sign out);
+      // active admins and police can read user profiles
+      allow read: if isSecureRequest() && (request.auth.uid == userId || hasRole('admin') || hasRole('police'));
+      // All writes are done via Cloud Functions (Admin SDK)
       allow write: if false; 
+    }
+
+    match /pre_registrations/{email} {
+      // Server-only pre-registrations (all reads/writes go through listStaffUsers, upsertStaffMember, and provisionUser Cloud Functions)
+      allow read, write: if false;
     }
 
     match /reports/{reportId} {

@@ -37,7 +37,8 @@
   "roles": {
     "agent": "Agent",
     "police": "Police",
-    "owner": "Car Owner"
+    "owner": "Car Owner",
+    "admin": "Administrator"
   },
   "header": {
     "switch_role": "Switch workspace"
@@ -445,6 +446,76 @@
         "new_carte_grise_label": "New Carte Grise",
         "submit_button": "Request Transfer"
       }
+    }
+  },
+  "session": {
+    "role_revoked_title": "Enforcement access removed",
+    "role_revoked_description": "An administrator has updated your permissions and removed your enforcement role. You will be redirected to your Car Owner workspace.",
+    "continue_to_owner": "Continue to Car Owner",
+    "account_disabled_title": "Account disabled",
+    "account_disabled_description": "Your account has been disabled by an administrator.",
+    "role_granted_title": "New role assigned",
+    "role_granted_description": "An administrator has granted you {role} access. You can switch to that workspace now or later from the header.",
+    "go_to_workspace": "Open {role}"
+  },
+  "admin": {
+    "title": "Staff Access Management",
+    "subtitle": "Manage authorized Parking Agents and Police Officers",
+    "add_staff": "Add Staff",
+    "search_placeholder": "Search by email or name...",
+    "empty": "No staff members match the current filter.",
+    "stats": {
+      "agents": "Agents",
+      "police": "Police",
+      "pending": "Pending",
+      "disabled": "Disabled"
+    },
+    "filters": {
+      "all": "All"
+    },
+    "columns": {
+      "staff": "Staff Member",
+      "roles": "Roles",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "status": {
+      "active": "Active",
+      "pending": "Pending",
+      "disabled": "Disabled"
+    },
+    "actions": {
+      "disable": "Disable",
+      "enable": "Enable"
+    },
+    "modal": {
+      "add_title": "Add Staff Member",
+      "edit_title": "Edit Staff Role",
+      "email_label": "Google Email Address",
+      "email_placeholder": "officer{'@'}city.gov",
+      "email_help": "If the user has not signed in yet, they will receive this role automatically on first Google Sign-In.",
+      "role_label": "Assigned Role",
+      "revoke_to_owner": "Revoke enforcement role (Car Owner only)",
+      "cancel_invite": "Cancel pending invitation",
+      "revoke_notice": "Revoking this role will immediately remove their enforcement access and redirect active sessions to Car Owner.",
+      "cancel_invite_notice": "This will cancel the pending invitation so the email defaults to Car Owner on sign-in.",
+      "add_confirm": "Save Staff"
+    },
+    "status_modal": {
+      "disable_title": "Disable Staff Account",
+      "enable_title": "Re-enable Staff Account",
+      "disable_description": "Disabling this account signs out active sessions and blocks sign-in without deleting any historical reports, fines, or vehicles.",
+      "enable_description": "Re-enabling this account restores access with its assigned roles."
+    },
+    "notifications": {
+      "saved": "Staff permissions updated",
+      "disabled": "Account disabled",
+      "enabled": "Account re-enabled"
+    },
+    "errors": {
+      "load_failed": "Failed to load staff",
+      "save_failed": "Failed to update staff",
+      "status_failed": "Failed to update account status"
     }
   }
 }

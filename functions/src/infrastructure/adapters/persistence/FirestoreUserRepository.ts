@@ -4,13 +4,22 @@ import { TransactionContext } from '../../../domain/repositories/transaction.por
 import { FirestoreConnector } from '../../connectors/FirestoreConnector';
 import { asFirestoreTransaction } from './FirestoreTransactionRunner';
 
-const VALID_ROLES = new Set<UserRole>(['agent', 'police', 'owner']);
+const VALID_ROLES = new Set<UserRole>(['admin', 'agent', 'police', 'owner']);
 
 function extractUserRoles(data: Record<string, any>): UserRole[] {
   if (!Array.isArray(data.roles)) {
     return [];
   }
   return data.roles.filter((r): r is UserRole => VALID_ROLES.has(r));
+}
+
+function mapUserDoc(docId: string, raw: Record<string, any>): User {
+  return {
+    ...raw,
+    uid: raw.uid ?? docId,
+    roles: extractUserRoles(raw),
+    status: raw.status === 'disabled' ? 'disabled' : 'active',
+  } as User;
 }
 
 export class FirestoreUserRepository implements UserRepository {
@@ -22,12 +31,7 @@ export class FirestoreUserRepository implements UserRepository {
     const doc = firestoreTx ? await firestoreTx.get(ref) : await ref.get();
     if (!doc.exists) return null;
 
-    const raw = doc.data() as Record<string, any>;
-    return {
-      ...raw,
-      uid: raw.uid ?? doc.id,
-      roles: extractUserRoles(raw),
-    } as User;
+    return mapUserDoc(doc.id, doc.data() as Record<string, any>);
   }
 
   async save(user: Partial<User>, tx?: TransactionContext): Promise<void> {
@@ -48,10 +52,42 @@ export class FirestoreUserRepository implements UserRepository {
     }
   }
 
-  async update(uid: string, updates: Partial<User>): Promise<void> {
-    await this.connector.db.collection('users').doc(uid).update({
+  async update(uid: string, updates: Partial<User>, tx?: TransactionContext): Promise<void> {
+    const ref = this.connector.db.collection('users').doc(uid);
+    const payload = {
       ...updates,
       updatedAt: this.connector.getFieldValue().serverTimestamp(),
-    });
+    };
+    const firestoreTx = asFirestoreTransaction(tx);
+    if (firestoreTx) {
+      firestoreTx.update(ref, payload);
+    } else {
+      await ref.update(payload);
+    }
+  }
+
+  async listStaffUsers(limit = 200): Promise<User[]> {
+    const snap = await this.connector.db
+      .collection('users')
+      .where('roles', 'array-contains-any', ['agent', 'police'])
+      .limit(limit)
+      .get();
+
+    return snap.docs.map((doc) => mapUserDoc(doc.id, doc.data() as Record<string, any>));
+  }
+
+  async searchByEmailPrefix(prefix: string, limit = 10): Promise<User[]> {
+    const normalized = prefix.trim().toLowerCase();
+    if (!normalized) return [];
+
+    const snap = await this.connector.db
+      .collection('users')
+      .orderBy('email')
+      .startAt(normalized)
+      .endAt(`${normalized}\uf8ff`)
+      .limit(limit)
+      .get();
+
+    return snap.docs.map((doc) => mapUserDoc(doc.id, doc.data() as Record<string, any>));
   }
 }

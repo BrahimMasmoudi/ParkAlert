@@ -37,7 +37,8 @@
   "roles": {
     "agent": "Agent",
     "police": "Police",
-    "owner": "Propriétaire"
+    "owner": "Propriétaire",
+    "admin": "Administrateur"
   },
   "header": {
     "switch_role": "Changer d'espace"
@@ -445,6 +446,76 @@
         "new_carte_grise_label": "Nouvelle Carte Grise",
         "submit_button": "Demander le Transfert"
       }
+    }
+  },
+  "session": {
+    "role_revoked_title": "Accès d’application retiré",
+    "role_revoked_description": "Un administrateur a modifié vos permissions et retiré votre rôle opérationnel. Vous allez être redirigé vers votre espace Propriétaire.",
+    "continue_to_owner": "Continuer vers Propriétaire",
+    "account_disabled_title": "Compte désactivé",
+    "account_disabled_description": "Votre compte a été désactivé par un administrateur.",
+    "role_granted_title": "Nouveau rôle attribué",
+    "role_granted_description": "Un administrateur vous a accordé l’accès {role}. Vous pouvez ouvrir cet espace maintenant ou plus tard depuis l’en-tête.",
+    "go_to_workspace": "Ouvrir {role}"
+  },
+  "admin": {
+    "title": "Gestion du personnel",
+    "subtitle": "Gérer les agents de stationnement et officiers de police autorisés",
+    "add_staff": "Ajouter un membre",
+    "search_placeholder": "Rechercher par e-mail ou nom...",
+    "empty": "Aucun membre ne correspond au filtre actuel.",
+    "stats": {
+      "agents": "Agents",
+      "police": "Police",
+      "pending": "En attente",
+      "disabled": "Désactivés"
+    },
+    "filters": {
+      "all": "Tous"
+    },
+    "columns": {
+      "staff": "Membre",
+      "roles": "Rôles",
+      "status": "Statut",
+      "actions": "Actions"
+    },
+    "status": {
+      "active": "Actif",
+      "pending": "En attente",
+      "disabled": "Désactivé"
+    },
+    "actions": {
+      "disable": "Désactiver",
+      "enable": "Réactiver"
+    },
+    "modal": {
+      "add_title": "Ajouter un membre",
+      "edit_title": "Modifier le rôle",
+      "email_label": "Adresse e-mail Google",
+      "email_placeholder": "officier{'@'}ville.gov",
+      "email_help": "Si l’utilisateur ne s’est pas encore connecté, ce rôle lui sera attribué automatiquement lors de sa première connexion Google.",
+      "role_label": "Rôle attribué",
+      "revoke_to_owner": "Révoquer le rôle (Propriétaire uniquement)",
+      "cancel_invite": "Annuler l’invitation en attente",
+      "revoke_notice": "La révocation retire immédiatement l’accès opérationnel et redirige les sessions actives vers Propriétaire.",
+      "cancel_invite_notice": "Ceci annulera l’invitation en attente et l’e-mail aura le rôle Propriétaire par défaut.",
+      "add_confirm": "Enregistrer"
+    },
+    "status_modal": {
+      "disable_title": "Désactiver le compte",
+      "enable_title": "Réactiver le compte",
+      "disable_description": "La désactivation déconnecte les sessions actives et bloque la connexion sans supprimer l’historique des signalements, amendes ou véhicules.",
+      "enable_description": "La réactivation restaure l’accès au compte avec ses rôles attribués."
+    },
+    "notifications": {
+      "saved": "Permissions mises à jour",
+      "disabled": "Compte désactivé",
+      "enabled": "Compte réactivé"
+    },
+    "errors": {
+      "load_failed": "Échec du chargement du personnel",
+      "save_failed": "Échec de la mise à jour",
+      "status_failed": "Échec de la mise à jour du statut"
     }
   }
 }

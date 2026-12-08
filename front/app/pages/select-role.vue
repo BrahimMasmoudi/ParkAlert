@@ -59,7 +59,7 @@ const userStore = useUserStore()
 const authStore = useAuthStore()
 
 const roleDefinitions: Array<{
-  id: UserRole
+  id: Exclude<UserRole, 'admin'>
   icon: string
   gradient: string
 }> = [
