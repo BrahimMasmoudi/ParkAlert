@@ -214,7 +214,10 @@ jobs:
           exit 1
 
       - name: Run Cypress E2E Tests
-        run: cd e2e && pnpm test:e2e
+        run: |
+          cd e2e
+          pnpm exec cypress install
+          pnpm test:e2e
         env:
           CYPRESS_BASE_URL: https://park-alert-staging.web.app/
           E2E_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
