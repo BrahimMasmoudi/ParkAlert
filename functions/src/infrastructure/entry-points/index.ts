@@ -7,6 +7,7 @@ import { FirestoreFineRepository } from '../adapters/persistence/FirestoreFineRe
 import { FirestoreCarRepository } from '../adapters/persistence/FirestoreCarRepository';
 import { FirestoreTransactionRunner } from '../adapters/persistence/FirestoreTransactionRunner';
 import { EnforcementAuditHelper } from '../adapters/persistence/EnforcementAuditHelper';
+import { PoliceAuditHelper } from '../adapters/persistence/PoliceAuditHelper';
 import { StorageSignedUrlAdapter } from '../adapters/storage/StorageSignedUrlAdapter';
 import { FirebaseAuthAdminAdapter } from '../adapters/auth/FirebaseAuthAdminAdapter';
 
@@ -16,6 +17,7 @@ export const transactionRunner = new FirestoreTransactionRunner(connector);
 export const documentStoragePort = new StorageSignedUrlAdapter();
 export const enforcementAuditPort = new EnforcementAuditHelper(connector);
 export const authAdminPort = new FirebaseAuthAdminAdapter();
+export const policeAuditPort = new PoliceAuditHelper(connector);
 
 export const userRepository = new FirestoreUserRepository(connector);
 export const preRegistrationRepository = new FirestorePreRegistrationRepository(connector);

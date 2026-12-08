@@ -64,6 +64,9 @@ vi.mock('../../src/infrastructure/entry-points/index', () => {
       getUidByEmail: async () => null,
       setAccountDisabled: async () => {},
     },
+    policeAuditPort: {
+      addLog: async () => {},
+    },
     fineRepository: {
       hasUnpaidFines: async () => false,
     },
