@@ -6,14 +6,14 @@ import { DomainError } from '../../../domain/errors/domain.error';
 import { normalizePlate } from '../../../domain/value-objects/plate';
 
 /**
- * Verifies that the loaded user exists and holds the required capability role.
+ * Verifies that the loaded user exists, is active (not disabled), and holds the required capability role.
  */
 export function assertHasRole(
   user: User | null | undefined,
   requiredRole: UserRole,
   message: string
 ): asserts user is User {
-  if (!user || !Array.isArray(user.roles) || !user.roles.includes(requiredRole)) {
+  if (!user || user.status === 'disabled' || !Array.isArray(user.roles) || !user.roles.includes(requiredRole)) {
     throw new DomainError('PERMISSION_DENIED', message);
   }
 }

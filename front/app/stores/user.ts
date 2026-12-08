@@ -24,31 +24,6 @@ export const useUserStore = defineStore('user', () => {
     return roles.value.includes(role)
   }
 
-  /**
-   * Called from the onboarding page.
-   * Calls the setUserRole Cloud Function — writes the roles array securely via Firebase Auth context.
-   */
-  async function setRole(role: UserRole) {
-    const user = authStore.currentUser!
-
-    try {
-      const { $functions } = useNuxtApp()
-      await httpsCallable($functions, 'setUserRole')({
-        role,
-        name: user.displayName ?? user.email ?? 'Unknown',
-        email: user.email,
-        phone: user.phoneNumber ?? '',
-      })
-      toast.add({ title: 'Role saved!', color: 'success' })
-      await router.push(`/${role}`)
-    }
-    catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : 'Failed to save role'
-      toast.add({ title: 'Error saving role', description: msg, color: 'error' })
-      throw e
-    }
-  }
-
   async function updateProfile(payload: { fullName: string, identityNumber: string, birthDate: string, phone: string }) {
     try {
       const { $functions } = useNuxtApp()
@@ -148,7 +123,6 @@ export const useUserStore = defineStore('user', () => {
     roles,
     hasRole,
     isMultiRole,
-    setRole,
     updateProfile,
     usersCache,
     fetchUser,

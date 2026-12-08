@@ -77,6 +77,11 @@ const authStore = useAuthStore()
 const userStore = useUserStore()
 
 const roleConfig: Record<UserRole, { icon: string, color: string, bg: string }> = {
+  admin: {
+    icon: 'lucide:shield-alert',
+    color: 'text-indigo-700 dark:text-indigo-400',
+    bg: 'bg-indigo-500/10 border-indigo-500/25',
+  },
   agent: {
     icon: 'lucide:camera',
     color: 'text-amber-700 dark:text-amber-400',

@@ -23,7 +23,10 @@ export const useAuthStore = defineStore('auth', () => {
       await router.push('/')
     }
     catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : 'Sign-in failed'
+      const code = (e as { code?: string })?.code
+      const msg = code === 'auth/user-disabled'
+        ? 'Your account has been disabled by an administrator.'
+        : (e instanceof Error ? e.message : 'Sign-in failed')
       toast.add({ title: 'Sign-in error', description: msg, color: 'error' })
     }
     finally {

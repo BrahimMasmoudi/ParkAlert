@@ -1,6 +1,6 @@
-export type UserRole = 'agent' | 'police' | 'owner'
+export type UserRole = 'admin' | 'agent' | 'police' | 'owner'
 
-const VALID_ROLES = new Set<UserRole>(['agent', 'police', 'owner'])
+const VALID_ROLES = new Set<UserRole>(['admin', 'agent', 'police', 'owner'])
 
 export function resolveUserRoles(
   data: { roles?: unknown } | null | undefined,

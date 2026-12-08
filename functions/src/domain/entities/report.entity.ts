@@ -14,16 +14,26 @@ export type EnforcementAuditAction =
   | 'DISPUTE_FINE'
   | 'DISMISS_DISPUTE'
   | 'CANCEL_FINE'
-  | 'PAY_FINE';
+  | 'PAY_FINE'
+  | 'USER_PROVISIONED'
+  | 'PRE_REGISTER_STAFF'
+  | 'CANCEL_PRE_REGISTRATION'
+  | 'UPDATE_STAFF_ROLE'
+  | 'DISABLE_USER'
+  | 'ENABLE_USER';
 
 export interface EnforcementAuditLog {
   id?: string;
-  targetType: 'report' | 'fine';
+  targetType: 'report' | 'fine' | 'user' | 'pre_registration';
   targetId: string;
   actorId: string;
   action: EnforcementAuditAction;
   originalPlate?: string;
   issuedPlate?: string;
+  previousRoles?: string[];
+  newRoles?: string[];
+  previousStatus?: string;
+  newStatus?: string;
   reason?: string;
   paymentReference?: string;
   paymentProvider?: string;
