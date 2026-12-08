@@ -1,6 +1,10 @@
 name: Deploy to Firebase Hosting on PR
 on: pull_request
 
+concurrency:
+  group: park-alert-staging
+  cancel-in-progress: false
+
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
@@ -24,7 +28,7 @@ jobs:
         with:
           version: 10
 
-      - name: Cache Node Modules
+      - name: Cache App Node Modules
         id: cache-modules
         uses: actions/cache@v5
         with:
@@ -33,14 +37,81 @@ jobs:
             functions/node_modules
           key: ${{ runner.os }}-pnpm-${{ hashFiles('front/pnpm-lock.yaml', 'functions/pnpm-lock.yaml') }}
 
+      - name: Cache E2E Node Modules & Cypress
+        id: cache-e2e
+        uses: actions/cache@v5
+        with:
+          path: |
+            e2e/node_modules
+            ~/.cache/Cypress
+          key: ${{ runner.os }}-e2e-pnpm-${{ hashFiles('e2e/pnpm-lock.yaml') }}
+
       - name: Install All Dependencies
         run: |
           cd front && pnpm install --frozen-lockfile --ignore-scripts
           cd ../functions && pnpm install --frozen-lockfile
+          cd ../e2e && pnpm install --frozen-lockfile
+
+  unit-test-front:
+    runs-on: ubuntu-latest
+    needs: install
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: Use Node.js 24
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v5
+        with:
+          version: 10
+
+      - name: Restore App Cache
+        uses: actions/cache@v5
+        with:
+          path: |
+            front/node_modules
+            functions/node_modules
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('front/pnpm-lock.yaml', 'functions/pnpm-lock.yaml') }}
+
+      - name: Run Frontend Unit Tests
+        run: |
+          cd front
+          pnpm nuxi prepare
+          pnpm test
+
+  unit-test-functions:
+    runs-on: ubuntu-latest
+    needs: install
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: Use Node.js 24
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v5
+        with:
+          version: 10
+
+      - name: Restore App Cache
+        uses: actions/cache@v5
+        with:
+          path: |
+            front/node_modules
+            functions/node_modules
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('front/pnpm-lock.yaml', 'functions/pnpm-lock.yaml') }}
+
+      - name: Run Functions Unit Tests
+        run: cd functions && pnpm test:unit
 
   deploy:
     runs-on: ubuntu-latest
-    needs: install
+    needs: [unit-test-front, unit-test-functions]
     environment: staging
     steps:
       - uses: actions/checkout@v6
@@ -54,7 +125,7 @@ jobs:
         with:
           version: 10
 
-      - name: Restore Cache
+      - name: Restore App Cache
         uses: actions/cache@v5
         with:
           path: |
@@ -78,7 +149,7 @@ jobs:
           NUXT_PUBLIC_FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
           NUXT_PUBLIC_FIREBASE_MEASUREMENT_ID: ${{ secrets.FIREBASE_MEASUREMENT_ID }}
           VITE_FIREBASE_APP_CHECK_SITE_KEY: ${{ secrets.FIREBASE_APP_CHECK_SITE_KEY }}
-        
+
       - name: Build Backend (Functions)
         run: cd functions && pnpm build
 
@@ -88,10 +159,13 @@ jobs:
           cd functions
           echo '${{ secrets.FIREBASE_SERVICE_ACCOUNT_PARK_ALERT_STAGING }}' > service-account.json
           pnpm migrate
-          rm service-account.json
         env:
           GCLOUD_PROJECT: park-alert-staging
           GOOGLE_APPLICATION_CREDENTIALS: ./service-account.json
+
+      - name: Clean up Migration Credentials
+        if: always()
+        run: rm -f functions/service-account.json
 
       - name: '🚀 Deploy to Firebase'
         uses: w9jds/firebase-action@v15.10.1
@@ -99,3 +173,71 @@ jobs:
           args: deploy --only functions,hosting,firestore,storage --project park-alert-staging --force
         env:
           GCP_SA_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PARK_ALERT_STAGING }}
+
+  e2e:
+    runs-on: ubuntu-latest
+    needs: deploy
+    environment: staging
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - name: Use Node.js 24
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v5
+        with:
+          version: 10
+
+      - name: Restore E2E Cache
+        uses: actions/cache@v5
+        with:
+          path: |
+            e2e/node_modules
+            ~/.cache/Cypress
+          key: ${{ runner.os }}-e2e-pnpm-${{ hashFiles('e2e/pnpm-lock.yaml') }}
+
+      - name: Wait for Staging Readiness
+        run: |
+          for i in $(seq 1 12); do
+            status=$(curl -s -o /dev/null -w "%{http_code}" https://park-alert-staging.web.app/)
+            if [ "$status" = "200" ]; then
+              echo "Staging is ready (HTTP 200)"
+              exit 0
+            fi
+            echo "Attempt $i/12: HTTP $status, retrying in 5s..."
+            sleep 5
+          done
+          echo "Staging did not become ready in time"
+          exit 1
+
+      - name: Run Cypress E2E Tests
+        run: |
+          cd e2e
+          pnpm exec cypress install
+          pnpm test:e2e
+        env:
+          CYPRESS_BASE_URL: https://park-alert-staging.web.app/
+          E2E_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+          FIREBASE_SERVICE_ACCOUNT_PARK_ALERT_STAGING: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PARK_ALERT_STAGING }}
+          NUXT_PUBLIC_FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          NUXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ secrets.FIREBASE_AUTH_DOMAIN }}
+          NUXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_APPCHECK_DEBUG_TOKEN: ${{ secrets.FIREBASE_APPCHECK_DEBUG_TOKEN }}
+
+      - name: Clean Up Ephemeral Staging Test Data
+        if: always()
+        run: cd e2e && pnpm cleanup
+        env:
+          E2E_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+          FIREBASE_SERVICE_ACCOUNT_PARK_ALERT_STAGING: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PARK_ALERT_STAGING }}
+
+      - name: Upload Cypress Screenshots on Failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cypress-screenshots
+          path: e2e/cypress/screenshots
+          if-no-files-found: ignore

@@ -1,0 +1,24 @@
+{
+  "name": "parkalert-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:e2e": "cypress run",
+    "test:e2e:open": "cypress open",
+    "cleanup": "node scripts/cleanup.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "cypress": "^14.2.1",
+    "cypress-firebase": "^3.0.1",
+    "firebase": "^11.4.0",
+    "firebase-admin": "^13.2.0",
+    "typescript": "^5.8.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "cypress"
+    ]
+  }
+}
