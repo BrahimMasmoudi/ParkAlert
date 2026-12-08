@@ -32,3 +32,7 @@ functions/lib/*
 
 # Firebase emulator export (local dev data)
 emulator-data/
+
+# Cypress E2E artifacts
+e2e/cypress/screenshots/
+e2e/cypress/downloads/

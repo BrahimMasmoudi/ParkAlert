@@ -70,7 +70,7 @@ export default defineNuxtConfig({
         functions: {
           enable: true,
           location: 'europe-west3',
-          enableEmulator: process.env.NODE_ENV !== 'production',
+          enableEmulator: !['production', 'staging'].includes(process.env.ENVIRONMENT!),
           emulatorPort: 5001,
           emulatorHost: '127.0.0.1',
         },
@@ -80,7 +80,7 @@ export default defineNuxtConfig({
         storage: {
           enable: true,
           location: 'europe-west3',
-          enableEmulator: process.env.NODE_ENV !== 'production',
+          enableEmulator: !['production', 'staging'].includes(process.env.ENVIRONMENT!),
           emulatorPort: 9199,
           emulatorHost: '127.0.0.1',
         },
