@@ -4,6 +4,11 @@ describe('ParkAlert staging smoke suite', () => {
   const email = `${uid}@park-alert-staging.test`;
 
   it('serves HTTP security headers and CSP on root response', () => {
+    const baseUrl = Cypress.config('baseUrl') || '';
+    if (baseUrl.includes('localhost') || baseUrl.includes('127.0.0.1')) {
+      cy.log('Skipping Firebase Hosting header check on local dev server');
+      return;
+    }
     cy.request('/').then((response) => {
       expect(response.status).to.eq(200);
       expect(response.headers['strict-transport-security']).to.include('max-age=');
@@ -20,7 +25,7 @@ describe('ParkAlert staging smoke suite', () => {
     cy.get('body').should('not.be.empty');
 
     cy.visit('/login');
-    cy.get('body').should('not.be.empty');
+    cy.get('#google-signin-btn', { timeout: 25000 }).should('be.visible');
   });
 
   it('authenticates an ephemeral user via cypress-firebase and loads role selection', () => {

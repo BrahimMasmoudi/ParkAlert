@@ -8,6 +8,7 @@ let cspViolations: Array<{
 
 beforeEach(() => {
   cspViolations = [];
+  cy.setCookie('i18n_redirected', 'en');
 });
 
 afterEach(() => {
