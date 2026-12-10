@@ -3,6 +3,18 @@ describe('ParkAlert staging smoke suite', () => {
   const uid = `e2e-${runId}`;
   const email = `${uid}@park-alert-staging.test`;
 
+  it('serves HTTP security headers and CSP on root response', () => {
+    cy.request('/').then((response) => {
+      expect(response.status).to.eq(200);
+      expect(response.headers['strict-transport-security']).to.include('max-age=');
+      expect(response.headers['x-content-type-options']).to.eq('nosniff');
+      expect(response.headers['x-frame-options']).to.eq('DENY');
+      expect(response.headers['referrer-policy']).to.eq('strict-origin-when-cross-origin');
+      expect(response.headers['permissions-policy']).to.include('camera=()');
+      expect(response.headers['content-security-policy-report-only']).to.include("default-src 'self'");
+    });
+  });
+
   it('renders landing and login pages without uncaught errors', () => {
     cy.visit('/');
     cy.get('body').should('not.be.empty');

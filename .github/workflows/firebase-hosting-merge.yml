@@ -49,6 +49,10 @@ jobs:
           NUXT_PUBLIC_FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
           NUXT_PUBLIC_FIREBASE_MEASUREMENT_ID: ${{ secrets.FIREBASE_MEASUREMENT_ID }}
           VITE_FIREBASE_APP_CHECK_SITE_KEY: ${{ secrets.FIREBASE_APP_CHECK_SITE_KEY }}
+
+      - name: Inject CSP Script Hashes
+        run: node scripts/inject-csp-hashes.mjs
+
       # Build Firebase Functions
       - name: Build Firebase Functions
         run: cd functions && pnpm build
@@ -70,3 +74,26 @@ jobs:
           args: deploy --only functions,hosting,firestore,storage --project my-park-alert --force
         env:
           GCP_SA_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PARK_ALERT_PROD }}
+
+      - name: Verify Production Security Headers
+        run: |
+          for i in $(seq 1 12); do
+            headers=$(curl -sI https://my-park-alert.web.app/)
+            if echo "$headers" | grep -qi "^content-security-policy-report-only:"; then
+              for h in \
+                "strict-transport-security" \
+                "x-content-type-options" \
+                "x-frame-options" \
+                "referrer-policy" \
+                "permissions-policy" \
+                "content-security-policy-report-only"; do
+                echo "$headers" | grep -qi "^${h}:" || { echo "Missing header: $h"; exit 1; }
+              done
+              echo "All production security headers verified"
+              exit 0
+            fi
+            echo "Attempt $i/12: security headers not yet propagated, retrying in 5s..."
+            sleep 5
+          done
+          echo "Production security headers did not propagate in time"
+          exit 1
