@@ -150,6 +150,9 @@ jobs:
           NUXT_PUBLIC_FIREBASE_MEASUREMENT_ID: ${{ secrets.FIREBASE_MEASUREMENT_ID }}
           VITE_FIREBASE_APP_CHECK_SITE_KEY: ${{ secrets.FIREBASE_APP_CHECK_SITE_KEY }}
 
+      - name: Inject CSP Script Hashes
+        run: node scripts/inject-csp-hashes.mjs
+
       - name: Build Backend (Functions)
         run: cd functions && pnpm build
 
