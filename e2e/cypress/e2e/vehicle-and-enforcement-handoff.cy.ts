@@ -96,10 +96,14 @@ describe('Cross-role vehicle and enforcement handoff', () => {
       cy.contains(plate, { timeout: 20000 }).should('be.visible');
     }
 
-    // 4. Police accepts report #1 (issues fine) and dismisses report #2
+    // 4. Police sees both Agent complaints on /police, accepts #1 (issues fine), and dismisses #2
     cy.switchRoleUser(policeUid);
     cy.visit('/police');
     cy.get('[role="tab"]').contains(/Reports/i).click();
+
+    cy.get('tr')
+      .filter(`:contains("${plate}")`)
+      .should('have.length', 2);
 
     cy.contains('tr', plate, { timeout: 20000 })
       .first()

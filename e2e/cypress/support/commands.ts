@@ -41,15 +41,14 @@ declare global {
 }
 
 Cypress.Commands.add('switchRoleUser', (uid: string) => {
-  cy.url().then((url) => {
-    if (!url.startsWith('http')) {
-      cy.visit('/login');
-      cy.get('#google-signin-btn', { timeout: 45000 }).should('be.visible');
-    }
-  });
   cy.logout();
   cy.clearAllLocalStorage();
   cy.clearAllSessionStorage();
+  cy.url().then((url) => {
+    if (!url.startsWith('http')) {
+      cy.visit('/login');
+    }
+  });
   cy.login(uid);
   cy.wait(500);
 });
