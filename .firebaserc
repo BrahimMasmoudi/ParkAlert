@@ -1,5 +1,21 @@
 {
   "projects": {
     "default": "park-alert-staging"
+  },
+  "targets": {
+    "my-park-alert": {
+      "hosting": {
+        "app": [
+          "park-alert"
+        ]
+      }
+    },
+    "park-alert-staging": {
+      "hosting": {
+        "app": [
+          "park-alert-staging"
+        ]
+      }
+    }
   }
 }
