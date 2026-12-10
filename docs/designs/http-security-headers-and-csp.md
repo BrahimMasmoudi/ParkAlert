@@ -87,7 +87,7 @@ Apply to `"source": "**"` in `firebase.json`:
 | Directive | Allowed Sources | Purpose / Integration |
 | :--- | :--- | :--- |
 | `default-src` | `'self'` | Baseline fallback |
-| `script-src` | `'self'`, build-time `'sha256-...'` hashes, `https://www.googletagmanager.com`, `https://www.google.com/recaptcha/`, `https://www.gstatic.com/recaptcha/` | Static Nuxt SPA / `@nuxtjs/color-mode` inline scripts (hashed in CI), Firebase Analytics, App Check reCAPTCHA |
+| `script-src` | `'self'`, build-time `'sha256-...'` hashes, `https://apis.google.com`, `https://www.googletagmanager.com`, `https://www.google.com/recaptcha/`, `https://www.gstatic.com/recaptcha/` | Static Nuxt SPA / `@nuxtjs/color-mode` inline scripts (hashed in CI), Firebase Auth (`apis.google.com`), Firebase Analytics, App Check reCAPTCHA |
 | `style-src` | `'self'`, `'unsafe-inline'`, `https://fonts.googleapis.com` | App styles, Nuxt UI / Tailwind runtime styles, Google Fonts (`Noto Sans Arabic`), inline `spa-loading-template.html` styles |
 | `font-src` | `'self'`, `https://fonts.gstatic.com`, `data:` | `Noto Sans Arabic` font files, embedded UI icon fonts |
 | `img-src` | `'self'`, `data:`, `blob:`, `https://firebasestorage.googleapis.com`, `https://storage.googleapis.com`, `https://*.firebasestorage.app`, `https://*.googleusercontent.com` | Firebase Storage signed-URL photos, local image previews, Auth avatars |
