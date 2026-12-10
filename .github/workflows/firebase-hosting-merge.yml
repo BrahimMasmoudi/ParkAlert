@@ -79,14 +79,14 @@ jobs:
         run: |
           for i in $(seq 1 12); do
             headers=$(curl -sI https://my-park-alert.web.app/)
-            if echo "$headers" | grep -qi "^content-security-policy:"; then
+            if echo "$headers" | grep -qi "^content-security-policy-report-only:"; then
               for h in \
                 "strict-transport-security" \
                 "x-content-type-options" \
                 "x-frame-options" \
                 "referrer-policy" \
                 "permissions-policy" \
-                "content-security-policy"; do
+                "content-security-policy-report-only"; do
                 echo "$headers" | grep -qi "^${h}:" || { echo "Missing header: $h"; exit 1; }
               done
               echo "All production security headers verified"

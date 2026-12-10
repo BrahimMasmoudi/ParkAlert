@@ -11,7 +11,7 @@ describe('ParkAlert staging smoke suite', () => {
       expect(response.headers['x-frame-options']).to.eq('DENY');
       expect(response.headers['referrer-policy']).to.eq('strict-origin-when-cross-origin');
       expect(response.headers['permissions-policy']).to.include('camera=()');
-      expect(response.headers['content-security-policy']).to.include("default-src 'self'");
+      expect(response.headers['content-security-policy-report-only']).to.include("default-src 'self'");
     });
   });
 

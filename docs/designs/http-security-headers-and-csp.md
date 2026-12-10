@@ -148,7 +148,7 @@ Replace the 281-line animated orb/pulse splash with a static, high-contrast park
 
 *   **Type / Scope**: Firebase Hosting Configuration
 *   **Proposed Changes**: Add a `hosting.headers` array containing:
-    *   `"source": "**"` with `Strict-Transport-Security: max-age=300; includeSubDomains`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=()`, `Cross-Origin-Opener-Policy: same-origin-allow-popups`, `Cache-Control: no-cache`, and `Content-Security-Policy` containing the directive allowlist and `__INLINE_SCRIPT_HASHES__` placeholder.
+    *   `"source": "**"` with `Strict-Transport-Security: max-age=300; includeSubDomains`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=()`, `Cache-Control: no-cache`, and `Content-Security-Policy-Report-Only` containing the directive allowlist and `__INLINE_SCRIPT_HASHES__` placeholder.
     *   `"source": "/_nuxt/**"` with `Cache-Control: public, max-age=31536000, immutable`.
 
 #### 2. `scripts/inject-csp-hashes.mjs` (Create)
