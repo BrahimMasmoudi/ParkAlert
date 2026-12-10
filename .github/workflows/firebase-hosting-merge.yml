@@ -86,7 +86,6 @@ jobs:
                 "x-frame-options" \
                 "referrer-policy" \
                 "permissions-policy" \
-                "cross-origin-opener-policy" \
                 "content-security-policy"; do
                 echo "$headers" | grep -qi "^${h}:" || { echo "Missing header: $h"; exit 1; }
               done

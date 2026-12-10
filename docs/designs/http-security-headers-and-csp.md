@@ -79,7 +79,7 @@ Apply to `"source": "**"` in `firebase.json`:
 *   **`X-Frame-Options`**: `DENY` (paired with CSP `frame-ancestors 'none'`)
 *   **`Referrer-Policy`**: `strict-origin-when-cross-origin`
 *   **`Permissions-Policy`**: `camera=(), microphone=(), geolocation=(self), payment=()` (`getUserMedia` is unused in `front/`).
-*   **`Cross-Origin-Opener-Policy`**: `same-origin-allow-popups` (preserves Firebase Auth OAuth popups; omit `Cross-Origin-Embedder-Policy: require-corp` so signed-URL Firebase Storage photos load without CORP headers on the bucket).
+*   **`Cross-Origin-Opener-Policy`**: Omitted (`COOP` blocks Firebase Auth `signInWithPopup` `window.closed` / `window.close()` polling; omit `Cross-Origin-Embedder-Policy: require-corp` as well so signed-URL Firebase Storage photos load without CORP headers on the bucket).
 *   **`Cache-Control`**: Set `no-cache` on `"source": "**"` (so SPA entry routes `/` and `/login` rewritten to `/index.html` never serve stale CSP/HTML) and override with `public, max-age=31536000, immutable` on `"source": "/_nuxt/**"`.
 
 ### 3. CSP Directive-to-Integration Mapping
