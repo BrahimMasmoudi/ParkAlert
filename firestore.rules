@@ -51,38 +51,15 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Check if user is authenticated and App Check token is valid
-    function isSecureRequest() {
-      // App Check is enforced via Firebase Console.
-      // We only check auth here to prevent emulator "undefined property" crashes.
-      return request.auth != null;
-    }
-
-    function getUserData() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-    }
-
-    // Check if userData represents an active (non-disabled) user
-    function isActiveUser(userData) {
-      return userData is map &&
-        userData.get('status', 'active') != 'disabled';
-    }
-
-    // Check if userData contains the requested role in its `roles` list
-    function hasRoleInData(userData, role) {
-      return userData is map &&
-        'roles' in userData &&
-        userData.roles is list &&
-        role in userData.roles;
-    }
-
-    // Null-safe role check: verifies user document exists, is active, and has the requested role
-    function hasRole(role) {
-      return isSecureRequest() &&
+    // Null-safe role check: verifies auth, user document exists, is active, and has at least one allowed role
+    function hasAnyRole(allowedRoles) {
+      return request.auth != null &&
         exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-        isActiveUser(getUserData()) &&
-        hasRoleInData(getUserData(), role);
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data is map &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('status', 'active') != 'disabled' &&
+        'roles' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles is list &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(allowedRoles);
     }
 
     // Default deny
@@ -93,7 +70,7 @@ service cloud.firestore {
     match /users/{userId} {
       // Users can read their own profile (even if disabled, so the client listener can observe status == 'disabled' and sign out);
       // active admins and police can read user profiles
-      allow read: if isSecureRequest() && (request.auth.uid == userId || hasRole('admin') || hasRole('police'));
+      allow read: if request.auth != null && (request.auth.uid == userId || hasAnyRole(['admin', 'police']));
       // All writes are done via Cloud Functions (Admin SDK)
       allow write: if false; 
     }
@@ -105,26 +82,26 @@ service cloud.firestore {
 
     match /reports/{reportId} {
       // Agents and Police can read reports
-      allow read: if isSecureRequest() && (hasRole('police') || hasRole('agent'));
+      allow read: if hasAnyRole(['police', 'agent']);
       allow write: if false;
     }
 
     match /fines/{fineId} {
       // Police can read all fines
       // Owners can read ONLY their own fines
-      allow read: if isSecureRequest() && (hasRole('police') || (hasRole('owner') && resource.data.ownerId == request.auth.uid));
+      allow read: if request.auth != null && (hasAnyRole(['police']) || (hasAnyRole(['owner']) && resource.data.ownerId == request.auth.uid));
       allow write: if false;
 
       match /receipt/summary {
         // Owners can read ONLY the receipt summary of their own fine
-        allow read: if isSecureRequest() && hasRole('owner') && exists(/databases/$(database)/documents/fines/$(fineId)) && 'ownerId' in get(/databases/$(database)/documents/fines/$(fineId)).data && get(/databases/$(database)/documents/fines/$(fineId)).data.ownerId == request.auth.uid;
+        allow read: if hasAnyRole(['owner']) && exists(/databases/$(database)/documents/fines/$(fineId)) && 'ownerId' in get(/databases/$(database)/documents/fines/$(fineId)).data && get(/databases/$(database)/documents/fines/$(fineId)).data.ownerId == request.auth.uid;
         allow write: if false;
       }
     }
 
     match /cars/{carId} {
       // Only police or the current owner can read; previous owners (ownershipHistory) have no access
-      allow read: if isSecureRequest() && (hasRole('police') || (hasRole('owner') && resource.data.ownerId == request.auth.uid));
+      allow read: if request.auth != null && (hasAnyRole(['police']) || (hasAnyRole(['owner']) && resource.data.ownerId == request.auth.uid));
       allow write: if false;
     }
 
@@ -135,7 +112,7 @@ service cloud.firestore {
 
     match /police_audit_logs/{logId} {
       // Police can read unified police audit logs; all client writes are denied
-      allow read: if isSecureRequest() && hasRole('police');
+      allow read: if hasAnyRole(['police']);
       allow write: if false;
     }
   }
