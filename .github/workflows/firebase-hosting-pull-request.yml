@@ -228,6 +228,7 @@ jobs:
           NUXT_PUBLIC_FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
           NUXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ secrets.FIREBASE_AUTH_DOMAIN }}
           NUXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          NUXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ secrets.FIREBASE_STORAGE_BUCKET }}
           FIREBASE_APPCHECK_DEBUG_TOKEN: ${{ secrets.FIREBASE_APPCHECK_DEBUG_TOKEN }}
 
       - name: Clean Up Ephemeral Staging Test Data
@@ -236,6 +237,8 @@ jobs:
         env:
           E2E_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
           FIREBASE_SERVICE_ACCOUNT_PARK_ALERT_STAGING: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PARK_ALERT_STAGING }}
+          NUXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          NUXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ secrets.FIREBASE_STORAGE_BUCKET }}
 
       - name: Upload Cypress Screenshots on Failure
         if: failure()

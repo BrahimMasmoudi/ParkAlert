@@ -11,7 +11,7 @@ import {
 import { connectFunctionsEmulator, getFunctions } from 'firebase/functions'
 import { useFirebaseApp, useFirestore, getCurrentUser, useFirebaseStorage } from 'vuefire'
 import { getMessaging } from 'firebase/messaging'
-import { initializeAppCheck, ReCaptchaV3Provider, CustomProvider } from 'firebase/app-check'
+import { initializeAppCheck, ReCaptchaV3Provider, CustomProvider, getToken } from 'firebase/app-check'
 import { connectStorageEmulator } from 'firebase/storage'
 
 type RemoteConfig = Record<string, any>
@@ -59,21 +59,21 @@ export default defineNuxtPlugin(async ({ provide, $config }) => {
         const siteKey = import.meta.env.VITE_FIREBASE_APP_CHECK_SITE_KEY || 'dummy-key'
         const windowDebugToken = (window as any).FIREBASE_APPCHECK_DEBUG_TOKEN
         const envDebugToken = import.meta.env.VITE_FIREBASE_APPCHECK_DEBUG_TOKEN
-        const isCypress = (window as any).Cypress
+        const isCypress = Boolean((window as any).Cypress)
 
-        if (windowDebugToken || envDebugToken || isCypress) {
+        if (windowDebugToken || envDebugToken) {
+            // Expose debug token on window so ReCaptchaV3Provider exchanges it for a valid App Check JWT
+            (window as any).FIREBASE_APPCHECK_DEBUG_TOKEN = windowDebugToken || envDebugToken
+        }
+
+        if (isCypress && !windowDebugToken && !envDebugToken) {
             try {
                 initializeAppCheck(firebaseApp, {
                     provider: new CustomProvider({
-                        getToken: () => {
-                            const debugToken = (window as any).FIREBASE_APPCHECK_DEBUG_TOKEN
-                                || import.meta.env.VITE_FIREBASE_APPCHECK_DEBUG_TOKEN
-                                || 'placeholder-token'
-                            return Promise.resolve({
-                                token: debugToken,
-                                expireTimeMillis: Date.now() + 3600000
-                            })
-                        }
+                        getToken: () => Promise.resolve({
+                            token: 'placeholder-token',
+                            expireTimeMillis: Date.now() + 3600000
+                        })
                     }),
                     isTokenAutoRefreshEnabled: true,
                 })
@@ -82,11 +82,31 @@ export default defineNuxtPlugin(async ({ provide, $config }) => {
             }
         } else {
             try {
-                initializeAppCheck(firebaseApp, {
+                const appCheck = initializeAppCheck(firebaseApp, {
                     provider: new ReCaptchaV3Provider(siteKey),
                     isTokenAutoRefreshEnabled: true,
                 })
+                if (isCypress) {
+                    (window as any).__appCheckDebugInfo = {
+                        mode: 'recaptcha-debug',
+                        hasDebugToken: Boolean(windowDebugToken || envDebugToken),
+                    }
+                    void getToken(appCheck).then(
+                        () => {
+                            (window as any).__appCheckDebugInfo.tokenOk = true
+                        },
+                        (err: unknown) => {
+                            (window as any).__appCheckDebugInfo.tokenError = err instanceof Error ? err.message : String(err)
+                        },
+                    )
+                }
             } catch (e) {
+                if (isCypress) {
+                    (window as any).__appCheckDebugInfo = {
+                        mode: 'recaptcha-debug',
+                        initError: e instanceof Error ? e.message : String(e),
+                    }
+                }
                 console.debug('App Check already initialized or failed:', e)
             }
         }
