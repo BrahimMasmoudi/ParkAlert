@@ -19,6 +19,7 @@ describe('Vehicle registration, acceptance, and refusal across Owner and Police'
   });
 
   function registerVehicleAsOwner(plate: string) {
+    cy.intercept('POST', '**/addCar').as('addCar');
     cy.switchRoleUser(ownerUid);
     cy.visit('/owner');
     cy.contains('button', /Add Vehicle|Register Vehicle/i).click();
@@ -36,8 +37,9 @@ describe('Vehicle registration, acceptance, and refusal across Owner and Police'
       .contains('button', /Submit Registration/i)
       .should('not.be.disabled')
       .click();
+    cy.wait('@addCar').its('response.statusCode').should('eq', 200);
     cy.get('[role="dialog"]').should('not.exist');
-    cy.contains(plate, { timeout: 20000 }).should('be.visible');
+    cy.contains(plate).should('be.visible');
     cy.contains(/Activation Pending/i).should('be.visible');
   }
 

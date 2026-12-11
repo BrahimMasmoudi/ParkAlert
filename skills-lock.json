@@ -1,72 +1,114 @@
 {
-  "version": 2,
   "skills": {
+    "cypress-author": {
+      "commit": "4642c1a0eb9641ee4ea10fddc321b3c9c4289a2c",
+      "computedHash": "50d82db526dfcf8a0ee5268bde69cc3512be898b809aba8fd7156e386c33e809",
+      "skillPath": "skills/cypress-author/SKILL.md",
+      "source": "cypress-io/ai-toolkit",
+      "sourceType": "github"
+    },
+    "cypress-cloud-cli": {
+      "commit": "4642c1a0eb9641ee4ea10fddc321b3c9c4289a2c",
+      "computedHash": "0a462a882a32e04ecbb53f4c2fe250c367f3171a811a9d608ed2e1a0922e20ad",
+      "skillPath": "skills/cypress-cloud-cli/SKILL.md",
+      "source": "cypress-io/ai-toolkit",
+      "sourceType": "github"
+    },
+    "cypress-cloud-mcp": {
+      "commit": "4642c1a0eb9641ee4ea10fddc321b3c9c4289a2c",
+      "computedHash": "fa582508373ea87f2eff84a56d2e499064da6649371e5a5be252da0339152692",
+      "skillPath": "skills/cypress-cloud-mcp/SKILL.md",
+      "source": "cypress-io/ai-toolkit",
+      "sourceType": "github"
+    },
+    "cypress-docs": {
+      "commit": "4642c1a0eb9641ee4ea10fddc321b3c9c4289a2c",
+      "computedHash": "2d3807e315cb1b54f4669eac2424abb6b1f22b06f203467ed22980295f1c465b",
+      "skillPath": "skills/cypress-docs/SKILL.md",
+      "source": "cypress-io/ai-toolkit",
+      "sourceType": "github"
+    },
+    "cypress-explain": {
+      "commit": "4642c1a0eb9641ee4ea10fddc321b3c9c4289a2c",
+      "computedHash": "49290d4372b11a0fbbec951e3083074205ec6acf30bdd506aa50c730c2aa95e5",
+      "skillPath": "skills/cypress-explain/SKILL.md",
+      "source": "cypress-io/ai-toolkit",
+      "sourceType": "github"
+    },
+    "cypress-tap": {
+      "commit": "4642c1a0eb9641ee4ea10fddc321b3c9c4289a2c",
+      "computedHash": "58282fc09416f5ceeeee8f34efd0513b1c1e060fb911880225662d6c70ca7ce0",
+      "skillPath": "skills/cypress-tap/SKILL.md",
+      "source": "cypress-io/ai-toolkit",
+      "sourceType": "github"
+    },
     "dependency-upgrade": {
-      "source": "wshobson/agents",
       "commit": "9c61ab243def98f72da12abd41cfcf5bcd91af9d",
-      "sourceType": "github",
+      "computedHash": "6e1834d1b787ac418b4a0f18186bdecccf9a7f5cf7634cf3fda104b923ea3f5a",
       "skillPath": "plugins/framework-migration/skills/dependency-upgrade/SKILL.md",
-      "computedHash": "6e1834d1b787ac418b4a0f18186bdecccf9a7f5cf7634cf3fda104b923ea3f5a"
+      "source": "wshobson/agents",
+      "sourceType": "github"
     },
     "developing-genkit-dart": {
+      "computedHash": "404b60600d6ae9391c496007d21259886bd89b8185b87f308a823fb18b8bc8d1",
       "source": "firebase/agent-skills",
-      "sourceType": "github",
-      "computedHash": "404b60600d6ae9391c496007d21259886bd89b8185b87f308a823fb18b8bc8d1"
+      "sourceType": "github"
     },
     "developing-genkit-go": {
+      "computedHash": "04f9a2cba85b1024ed636d9d5d8b0a21fca324ca08c6761a2d3de5d71419d1bc",
       "source": "firebase/agent-skills",
-      "sourceType": "github",
-      "computedHash": "04f9a2cba85b1024ed636d9d5d8b0a21fca324ca08c6761a2d3de5d71419d1bc"
+      "sourceType": "github"
     },
     "developing-genkit-js": {
+      "computedHash": "f869497af9223507ccd53a4a5b217db3087afa2e705e1c2464ca709bb95c3574",
       "source": "firebase/agent-skills",
-      "sourceType": "github",
-      "computedHash": "f869497af9223507ccd53a4a5b217db3087afa2e705e1c2464ca709bb95c3574"
+      "sourceType": "github"
     },
     "firebase-ai-logic": {
+      "computedHash": "e22efac826b53a06851af0f3e44263ed0ce7e24e171f5a6b5b942111605c38a4",
       "source": "firebase/agent-skills",
-      "sourceType": "github",
-      "computedHash": "e22efac826b53a06851af0f3e44263ed0ce7e24e171f5a6b5b942111605c38a4"
+      "sourceType": "github"
     },
     "firebase-app-hosting-basics": {
+      "computedHash": "a7bb9ff936ab2b06d1bbf364e326eaf12e8c98a97ad4c83fe2c24a97ba6058fe",
       "source": "firebase/agent-skills",
-      "sourceType": "github",
-      "computedHash": "a7bb9ff936ab2b06d1bbf364e326eaf12e8c98a97ad4c83fe2c24a97ba6058fe"
+      "sourceType": "github"
     },
     "firebase-auth-basics": {
+      "computedHash": "206a359f79aaba70b06d99aa63342ca8a97e7e15a6112c4d69b28ccaf71d3ce6",
       "source": "firebase/agent-skills",
-      "sourceType": "github",
-      "computedHash": "206a359f79aaba70b06d99aa63342ca8a97e7e15a6112c4d69b28ccaf71d3ce6"
+      "sourceType": "github"
     },
     "firebase-basics": {
+      "computedHash": "9eca346b761fb81ef8b438e395f8be3369e8421ff92e22fa70e5c53fae49421a",
       "source": "firebase/agent-skills",
-      "sourceType": "github",
-      "computedHash": "9eca346b761fb81ef8b438e395f8be3369e8421ff92e22fa70e5c53fae49421a"
+      "sourceType": "github"
     },
     "firebase-data-connect": {
+      "computedHash": "91d9eb85f0ad8a159ac4f9150af687fe27c1c1be55f3f70b69e638ca91f89958",
       "source": "firebase/agent-skills",
-      "sourceType": "github",
-      "computedHash": "91d9eb85f0ad8a159ac4f9150af687fe27c1c1be55f3f70b69e638ca91f89958"
+      "sourceType": "github"
     },
     "firebase-firestore-enterprise-native-mode": {
+      "computedHash": "3d3a55057fad1ee4b39e5ba82edf6ec24f55c99b8c686caf4e4edbd1ac01a1c0",
       "source": "firebase/agent-skills",
-      "sourceType": "github",
-      "computedHash": "3d3a55057fad1ee4b39e5ba82edf6ec24f55c99b8c686caf4e4edbd1ac01a1c0"
+      "sourceType": "github"
     },
     "firebase-firestore-standard": {
+      "computedHash": "eceec39f087c4aa18ad34659ce6c0c40bbed55bf7a6098f8f223db1cc8ba705c",
       "source": "firebase/agent-skills",
-      "sourceType": "github",
-      "computedHash": "eceec39f087c4aa18ad34659ce6c0c40bbed55bf7a6098f8f223db1cc8ba705c"
+      "sourceType": "github"
     },
     "firebase-hosting-basics": {
+      "computedHash": "b3831cde44f250a92902fe7898e9d218f4b641890c64c902385289affa95c7d8",
       "source": "firebase/agent-skills",
-      "sourceType": "github",
-      "computedHash": "b3831cde44f250a92902fe7898e9d218f4b641890c64c902385289affa95c7d8"
+      "sourceType": "github"
     },
     "firestore-security-rules-auditor": {
+      "computedHash": "3ca6c3d947e7bc8ec37938de1376857f9e19e4b2dd383f1d1a894538906e7168",
       "source": "firebase/agent-skills",
-      "sourceType": "github",
-      "computedHash": "3ca6c3d947e7bc8ec37938de1376857f9e19e4b2dd383f1d1a894538906e7168"
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

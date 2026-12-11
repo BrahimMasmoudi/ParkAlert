@@ -15,6 +15,9 @@ describe('Admin staff management and multi-role switching', () => {
     const targetUid = `e2e-${runId}-target-${Cypress.currentRetry}`;
     const targetEmail = `${targetUid}@park-alert-staging.test`;
     cy.task('createEphemeralUser', { uid: targetUid, email: targetEmail, roles: ['owner'] });
+    cy.intercept('POST', '**/upsertStaffMember').as('upsertStaff');
+    cy.intercept('POST', '**/setStaffAccountStatus').as('setStaffStatus');
+
     // 1. Admin adds synthetic target user as agent staff
     cy.switchRoleUser(adminUid);
     cy.visit('/admin');
@@ -23,16 +26,18 @@ describe('Admin staff management and multi-role switching', () => {
     cy.get('#admin-staff-role-select').click();
     cy.contains('[role="option"]', /Agent/i).click();
     cy.get('#admin-staff-save-btn').click();
+    cy.wait('@upsertStaff').its('response.statusCode').should('eq', 200);
     cy.get('[role="dialog"]').should('not.exist');
 
     cy.get('#admin-search-input').clear().type(targetEmail);
-    cy.contains('tr', targetEmail, { timeout: 20000 }).should('be.visible');
+    cy.contains('tr', targetEmail).should('be.visible');
 
     // 2. Admin disables target user and re-enables
     cy.contains('tr', targetEmail).within(() => {
       cy.contains('button', /Disable/i).click();
     });
     cy.get('#admin-staff-status-confirm-btn').click();
+    cy.wait('@setStaffStatus').its('response.statusCode').should('eq', 200);
     cy.get('[role="dialog"]').should('not.exist');
     cy.contains('tr', targetEmail).should('contain.text', 'Disabled');
 
@@ -40,6 +45,7 @@ describe('Admin staff management and multi-role switching', () => {
       cy.contains('button', /Enable/i).click();
     });
     cy.get('#admin-staff-status-confirm-btn').click();
+    cy.wait('@setStaffStatus').its('response.statusCode').should('eq', 200);
     cy.get('[role="dialog"]').should('not.exist');
     cy.contains('tr', targetEmail).should('contain.text', 'Active');
 

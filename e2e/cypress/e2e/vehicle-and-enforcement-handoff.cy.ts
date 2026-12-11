@@ -28,6 +28,7 @@ describe('Cross-role vehicle and enforcement handoff', () => {
     cy.log(`Run plate: ${plate}`);
 
     // 1. Owner registers vehicle + Carte Grise
+    cy.intercept('POST', '**/addCar').as('addCar');
     cy.switchRoleUser(ownerUid);
     cy.visit('/owner');
     cy.contains('button', /Add Vehicle|Register Vehicle/i).click();
@@ -45,7 +46,9 @@ describe('Cross-role vehicle and enforcement handoff', () => {
       .contains('button', /Submit Registration/i)
       .should('not.be.disabled')
       .click();
-    cy.contains(plate, { timeout: 20000 }).should('be.visible');
+    cy.wait('@addCar').its('response.statusCode').should('eq', 200);
+    cy.get('[role="dialog"]').should('not.exist');
+    cy.contains(plate).should('be.visible');
 
     // 2. Police approves the vehicle
     cy.switchRoleUser(policeUid);
@@ -78,6 +81,7 @@ describe('Cross-role vehicle and enforcement handoff', () => {
     };
 
     for (let attempt = 1; attempt <= 2; attempt += 1) {
+      cy.intercept('POST', '**/createReport').as('createReport');
       cy.visit('/agent', { onBeforeLoad: stubGeo });
       cy.get('#new-report-btn').click();
       cy.get('#photo-input-context').selectFile('cypress/fixtures/violation-sample.jpg', {
@@ -91,6 +95,7 @@ describe('Cross-role vehicle and enforcement handoff', () => {
       cy.get('[role="dialog"]').contains('button', /^Next$/i).should('not.be.disabled').click();
       cy.get('#plate-input').clear().type(plate);
       cy.get('#submit-report-btn').should('not.be.disabled').click();
+      cy.wait('@createReport').its('response.statusCode').should('eq', 200);
       cy.get('[role="dialog"]').should('not.exist');
       cy.contains(plate).should('be.visible');
     }
