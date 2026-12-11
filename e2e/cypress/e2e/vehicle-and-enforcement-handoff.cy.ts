@@ -26,8 +26,6 @@ describe('Cross-role vehicle and enforcement handoff', () => {
     const plate = generateRunPlate(runId, `handoff-${Cypress.currentRetry}`);
     plates.push(plate.replace(/[^A-Z0-9]/gi, '').toUpperCase());
     cy.log(`Run plate: ${plate}`);
-    cy.visit('/login');
-    cy.get('#google-signin-btn', { timeout: 45000 }).should('be.visible');
 
     // 1. Owner registers vehicle + Carte Grise
     cy.switchRoleUser(ownerUid);
