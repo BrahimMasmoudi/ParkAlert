@@ -1,5 +1,5 @@
 describe('Admin staff management and multi-role switching', () => {
-  const runId = Cypress.env('E2E_RUN_ID') || 'local';
+  const runId = Cypress.expose('E2E_RUN_ID') || 'local';
   const adminUid = `e2e-${runId}-admin`;
   const adminEmail = `${adminUid}@park-alert-staging.test`;
 

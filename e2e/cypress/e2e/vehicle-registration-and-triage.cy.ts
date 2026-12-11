@@ -1,7 +1,7 @@
 import { generateRunPlate } from '../support/helpers';
 
 describe('Vehicle registration, acceptance, and refusal across Owner and Police', () => {
-  const runId = Cypress.env('E2E_RUN_ID') || 'local';
+  const runId = Cypress.expose('E2E_RUN_ID') || 'local';
   const ownerUid = `e2e-${runId}-veh-owner`;
   const policeUid = `e2e-${runId}-veh-police`;
 

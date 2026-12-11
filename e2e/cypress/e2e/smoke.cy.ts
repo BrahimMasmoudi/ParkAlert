@@ -1,5 +1,5 @@
 describe('ParkAlert staging smoke suite', () => {
-  const runId = Cypress.env('E2E_RUN_ID') || 'local';
+  const runId = Cypress.expose('E2E_RUN_ID') || 'local';
   const uid = `e2e-${runId}`;
   const email = `${uid}@park-alert-staging.test`;
 

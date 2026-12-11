@@ -5,10 +5,10 @@ import 'firebase/compat/functions';
 import { attachCustomCommands } from 'cypress-firebase';
 
 const fbConfig = {
-  apiKey: Cypress.env('FIREBASE_API_KEY'),
-  authDomain: Cypress.env('FIREBASE_AUTH_DOMAIN'),
-  projectId: Cypress.env('FIREBASE_PROJECT_ID'),
-  storageBucket: Cypress.env('FIREBASE_STORAGE_BUCKET'),
+  apiKey: Cypress.expose('FIREBASE_API_KEY'),
+  authDomain: Cypress.expose('FIREBASE_AUTH_DOMAIN'),
+  projectId: Cypress.expose('FIREBASE_PROJECT_ID'),
+  storageBucket: Cypress.expose('FIREBASE_STORAGE_BUCKET'),
 };
 
 const app =
@@ -18,7 +18,7 @@ const app =
 
 const baseUrl = Cypress.config('baseUrl') || '';
 const isLocal =
-  Boolean(Cypress.env('USE_EMULATOR')) ||
+  Boolean(Cypress.expose('USE_EMULATOR')) ||
   baseUrl.includes('localhost') ||
   baseUrl.includes('127.0.0.1');
 

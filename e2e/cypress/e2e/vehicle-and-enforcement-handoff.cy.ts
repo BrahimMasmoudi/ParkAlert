@@ -1,7 +1,7 @@
 import { generateRunPlate } from '../support/helpers';
 
 describe('Cross-role vehicle and enforcement handoff', () => {
-  const runId = Cypress.env('E2E_RUN_ID') || 'local';
+  const runId = Cypress.expose('E2E_RUN_ID') || 'local';
   const ownerUid = `e2e-${runId}-owner`;
   const agentUid = `e2e-${runId}-agent`;
   const policeUid = `e2e-${runId}-police`;

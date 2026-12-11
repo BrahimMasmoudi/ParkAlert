@@ -59,21 +59,21 @@ export default defineNuxtPlugin(async ({ provide, $config }) => {
         const siteKey = import.meta.env.VITE_FIREBASE_APP_CHECK_SITE_KEY || 'dummy-key'
         const windowDebugToken = (window as any).FIREBASE_APPCHECK_DEBUG_TOKEN
         const envDebugToken = import.meta.env.VITE_FIREBASE_APPCHECK_DEBUG_TOKEN
-        const isCypress = (window as any).Cypress
+        const isCypress = Boolean((window as any).Cypress)
 
-        if (windowDebugToken || envDebugToken || isCypress) {
+        if (windowDebugToken || envDebugToken) {
+            // Expose debug token on window so ReCaptchaV3Provider exchanges it for a valid App Check JWT
+            (window as any).FIREBASE_APPCHECK_DEBUG_TOKEN = windowDebugToken || envDebugToken
+        }
+
+        if (isCypress && !windowDebugToken && !envDebugToken) {
             try {
                 initializeAppCheck(firebaseApp, {
                     provider: new CustomProvider({
-                        getToken: () => {
-                            const debugToken = (window as any).FIREBASE_APPCHECK_DEBUG_TOKEN
-                                || import.meta.env.VITE_FIREBASE_APPCHECK_DEBUG_TOKEN
-                                || 'placeholder-token'
-                            return Promise.resolve({
-                                token: debugToken,
-                                expireTimeMillis: Date.now() + 3600000
-                            })
-                        }
+                        getToken: () => Promise.resolve({
+                            token: 'placeholder-token',
+                            expireTimeMillis: Date.now() + 3600000
+                        })
                     }),
                     isTokenAutoRefreshEnabled: true,
                 })

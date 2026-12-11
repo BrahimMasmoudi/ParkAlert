@@ -72,6 +72,27 @@ export default defineConfig({
         frontEnv.NUXT_PUBLIC_FIREBASE_STORAGE_BUCKET ||
         'park-alert-staging.firebasestorage.app',
     },
+    expose: {
+      E2E_RUN_ID: process.env.E2E_RUN_ID || `local-${Date.now()}`,
+      USE_EMULATOR: isEmulatorMode(),
+      FIREBASE_APPCHECK_DEBUG_TOKEN: process.env.FIREBASE_APPCHECK_DEBUG_TOKEN || '',
+      FIREBASE_API_KEY:
+        process.env.NUXT_PUBLIC_FIREBASE_API_KEY ||
+        frontEnv.NUXT_PUBLIC_FIREBASE_API_KEY ||
+        '',
+      FIREBASE_AUTH_DOMAIN:
+        process.env.NUXT_PUBLIC_FIREBASE_AUTH_DOMAIN ||
+        frontEnv.NUXT_PUBLIC_FIREBASE_AUTH_DOMAIN ||
+        'park-alert-staging.firebaseapp.com',
+      FIREBASE_PROJECT_ID:
+        process.env.NUXT_PUBLIC_FIREBASE_PROJECT_ID ||
+        frontEnv.NUXT_PUBLIC_FIREBASE_PROJECT_ID ||
+        'park-alert-staging',
+      FIREBASE_STORAGE_BUCKET:
+        process.env.NUXT_PUBLIC_FIREBASE_STORAGE_BUCKET ||
+        frontEnv.NUXT_PUBLIC_FIREBASE_STORAGE_BUCKET ||
+        'park-alert-staging.firebasestorage.app',
+    },
     setupNodeEvents(on, config) {
       const adminOptions = initFirebaseAdmin();
 
