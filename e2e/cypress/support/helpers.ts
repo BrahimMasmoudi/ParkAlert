@@ -18,6 +18,14 @@ export function generateRunPlate(runId: string, suffix = '0'): string {
   return `${l1}${l2}-${digits}-${l3}${l4}`;
 }
 
+let lastAppCheckExchange: { url: string; status?: number; body?: unknown } | null = null;
+
+export function setLastAppCheckExchange(
+  exchange: { url: string; status?: number; body?: unknown } | null,
+): void {
+  lastAppCheckExchange = exchange;
+}
+
 export function assertCallableSuccess(alias: `@${string}`, label: string): void {
   cy.wait(alias).then((interception) => {
     const status = interception.response?.statusCode;
@@ -28,10 +36,14 @@ export function assertCallableSuccess(alias: `@${string}`, label: string): void 
       : appCheckHeader === 'placeholder-token'
         ? 'placeholder'
         : 'present';
+    const exchangeInfo =
+      appCheckState === 'missing' && lastAppCheckExchange
+        ? `, appCheckExchange=${JSON.stringify(lastAppCheckExchange)}`
+        : '';
     const body = JSON.stringify(interception.response?.body ?? null);
     expect(
       status,
-      `${label} failed (status=${status}, hasAuth=${hasAuth}, appCheck=${appCheckState}, body=${body})`,
+      `${label} failed (status=${status}, hasAuth=${hasAuth}, appCheck=${appCheckState}${exchangeInfo}, body=${body})`,
     ).to.eq(200);
   });
 }

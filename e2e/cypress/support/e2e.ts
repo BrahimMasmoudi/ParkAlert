@@ -1,4 +1,5 @@
 import './commands';
+import { setLastAppCheckExchange } from './helpers';
 
 let cspViolations: Array<{
   violatedDirective: string;
@@ -8,7 +9,17 @@ let cspViolations: Array<{
 
 beforeEach(() => {
   cspViolations = [];
+  setLastAppCheckExchange(null);
   cy.setCookie('i18n_redirected', 'en');
+  cy.intercept('POST', 'https://content-firebaseappcheck.googleapis.com/**', (req) => {
+    req.continue((res) => {
+      setLastAppCheckExchange({
+        url: req.url.split('?')[0],
+        status: res.statusCode,
+        body: res.body,
+      });
+    });
+  });
 });
 
 afterEach(() => {
@@ -22,7 +33,8 @@ Cypress.on('uncaught:exception', (err) => {
 });
 
 Cypress.on('window:before:load', (win) => {
-  const debugToken = Cypress.expose('FIREBASE_APPCHECK_DEBUG_TOKEN');
+  const rawDebugToken = Cypress.expose('FIREBASE_APPCHECK_DEBUG_TOKEN');
+  const debugToken = typeof rawDebugToken === 'string' ? rawDebugToken.trim() : '';
   if (debugToken) {
     (win as unknown as Record<string, unknown>).FIREBASE_APPCHECK_DEBUG_TOKEN = debugToken;
   }
