@@ -23,6 +23,7 @@ describe('Admin staff management and multi-role switching', () => {
     cy.get('#admin-staff-role-select').click();
     cy.contains('[role="option"]', /Agent/i).click();
     cy.get('#admin-staff-save-btn').click();
+    cy.get('[role="dialog"]').should('not.exist');
 
     cy.get('#admin-search-input').clear().type(targetEmail);
     cy.contains('tr', targetEmail, { timeout: 20000 }).should('be.visible');
@@ -32,12 +33,14 @@ describe('Admin staff management and multi-role switching', () => {
       cy.contains('button', /Disable/i).click();
     });
     cy.get('#admin-staff-status-confirm-btn').click();
+    cy.get('[role="dialog"]').should('not.exist');
     cy.contains('tr', targetEmail).should('contain.text', 'Disabled');
 
     cy.contains('tr', targetEmail).within(() => {
       cy.contains('button', /Enable/i).click();
     });
     cy.get('#admin-staff-status-confirm-btn').click();
+    cy.get('[role="dialog"]').should('not.exist');
     cy.contains('tr', targetEmail).should('contain.text', 'Active');
 
     // 3. Target user switches between agent and owner roles via /select-role
