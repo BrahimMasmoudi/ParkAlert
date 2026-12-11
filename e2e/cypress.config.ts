@@ -36,7 +36,9 @@ interface EphemeralUserInput {
 
 export default defineConfig({
   e2e: {
-    baseUrl: process.env.CYPRESS_BASE_URL || 'https://park-alert-staging.web.app/',
+    baseUrl:
+      process.env.CYPRESS_BASE_URL ||
+      (isEmulatorMode() ? 'http://localhost:3000/' : 'https://park-alert-staging.web.app/'),
     viewportWidth: 1280,
     viewportHeight: 800,
     specPattern: 'cypress/e2e/**/*.cy.ts',
@@ -65,6 +67,10 @@ export default defineConfig({
         process.env.NUXT_PUBLIC_FIREBASE_PROJECT_ID ||
         frontEnv.NUXT_PUBLIC_FIREBASE_PROJECT_ID ||
         'park-alert-staging',
+      FIREBASE_STORAGE_BUCKET:
+        process.env.NUXT_PUBLIC_FIREBASE_STORAGE_BUCKET ||
+        frontEnv.NUXT_PUBLIC_FIREBASE_STORAGE_BUCKET ||
+        'park-alert-staging.firebasestorage.app',
     },
     setupNodeEvents(on, config) {
       const adminOptions = initFirebaseAdmin();

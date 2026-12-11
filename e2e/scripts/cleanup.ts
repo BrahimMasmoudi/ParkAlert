@@ -7,15 +7,26 @@ export interface CleanupRunInput {
 }
 
 export function isEmulatorMode(): boolean {
-  return Boolean(
+  if (
     process.env.E2E_USE_EMULATOR === 'true' ||
-      process.env.FIRESTORE_EMULATOR_HOST ||
-      process.env.FIREBASE_AUTH_EMULATOR_HOST,
-  );
+    process.env.FIRESTORE_EMULATOR_HOST ||
+    process.env.FIREBASE_AUTH_EMULATOR_HOST
+  ) {
+    return true;
+  }
+
+  const baseUrl = process.env.CYPRESS_BASE_URL || '';
+  const isRemoteTarget = baseUrl.startsWith('https://');
+  return !process.env.CI && !isRemoteTarget && !process.env.FIREBASE_SERVICE_ACCOUNT_PARK_ALERT_STAGING;
 }
 
 export function initFirebaseAdmin() {
   const emulator = isEmulatorMode();
+  if (emulator) {
+    process.env.FIREBASE_AUTH_EMULATOR_HOST ||= '127.0.0.1:9099';
+    process.env.FIRESTORE_EMULATOR_HOST ||= '127.0.0.1:8080';
+    process.env.FIREBASE_STORAGE_EMULATOR_HOST ||= '127.0.0.1:9199';
+  }
   const rawServiceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_PARK_ALERT_STAGING;
 
   if (!emulator && !rawServiceAccount) {
@@ -197,34 +208,46 @@ export async function cleanupRunData({ runId, plates = [] }: CleanupRunInput): P
   const prefix = `e2e-${runId}`;
   const db = admin.firestore();
 
-  const authUsers = await collectAuthUsersByPrefix(prefix);
-  const userSnap = await db
-    .collection('users')
-    .where(admin.firestore.FieldPath.documentId(), '>=', prefix)
-    .where(admin.firestore.FieldPath.documentId(), '<=', `${prefix}\uf8ff`)
-    .get();
+  try {
+    const authUsers = await collectAuthUsersByPrefix(prefix);
+    const userSnap = await db
+      .collection('users')
+      .where(admin.firestore.FieldPath.documentId(), '>=', prefix)
+      .where(admin.firestore.FieldPath.documentId(), '<=', `${prefix}\uf8ff`)
+      .get();
 
-  const uidSet = new Set<string>(authUsers.map((u) => u.uid));
-  const emailSet = new Set<string>(
-    authUsers.map((u) => u.email).filter((e): e is string => Boolean(e)),
-  );
-  for (const doc of userSnap.docs) {
-    uidSet.add(doc.id);
-    const email = doc.data()?.email;
-    if (typeof email === 'string' && email) {
-      emailSet.add(email);
+    const uidSet = new Set<string>(authUsers.map((u) => u.uid));
+    const emailSet = new Set<string>(
+      authUsers.map((u) => u.email).filter((e): e is string => Boolean(e)),
+    );
+    for (const doc of userSnap.docs) {
+      uidSet.add(doc.id);
+      const email = doc.data()?.email;
+      if (typeof email === 'string' && email) {
+        emailSet.add(email);
+      }
     }
+
+    const uids = Array.from(uidSet);
+    const emails = Array.from(emailSet);
+
+    await cleanupByScope({
+      uids,
+      emails,
+      plates,
+      storagePrefixes: [`reports/${prefix}`, `carteGrise/${prefix}`],
+    });
+  } catch (error: unknown) {
+    const code = (error as { code?: string; errorInfo?: { code?: string } })?.code ||
+      (error as { errorInfo?: { code?: string } })?.errorInfo?.code;
+    if (isEmulatorMode() && code === 'ECONNREFUSED') {
+      console.warn(
+        'Skipping cleanupRunData: Firebase emulators are not running (start with "cd front && pnpm dev").',
+      );
+      return;
+    }
+    throw error;
   }
-
-  const uids = Array.from(uidSet);
-  const emails = Array.from(emailSet);
-
-  await cleanupByScope({
-    uids,
-    emails,
-    plates,
-    storagePrefixes: [`reports/${prefix}`, `carteGrise/${prefix}`],
-  });
 }
 
 export async function sweepStaleE2E(options: { maxAgeHours?: number } = {}): Promise<void> {

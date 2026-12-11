@@ -18,7 +18,7 @@ describe('Admin staff management and multi-role switching', () => {
     // 1. Admin adds synthetic target user as agent staff
     cy.switchRoleUser(adminUid);
     cy.visit('/admin');
-    cy.get('#admin-add-staff-btn', { timeout: 25000 }).should('be.visible').click();
+    cy.get('#admin-add-staff-btn').should('be.visible').click();
     cy.get('#admin-staff-email-input').clear().type(targetEmail);
     cy.get('#admin-staff-role-select').click();
     cy.contains('[role="option"]', /Agent/i).click();

@@ -21,7 +21,7 @@ describe('Vehicle registration, acceptance, and refusal across Owner and Police'
   function registerVehicleAsOwner(plate: string) {
     cy.switchRoleUser(ownerUid);
     cy.visit('/owner');
-    cy.contains('button', /Add Vehicle|Register Vehicle/i, { timeout: 25000 }).click();
+    cy.contains('button', /Add Vehicle|Register Vehicle/i).click();
 
     cy.get('input[placeholder*="AB-123-CD"], input[placeholder*="plate" i]').first().type(plate);
     cy.get('input[placeholder*="Renault" i]').type('Peugeot');
