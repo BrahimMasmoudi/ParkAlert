@@ -11,7 +11,7 @@ import {
 import { connectFunctionsEmulator, getFunctions } from 'firebase/functions'
 import { useFirebaseApp, useFirestore, getCurrentUser, useFirebaseStorage } from 'vuefire'
 import { getMessaging } from 'firebase/messaging'
-import { initializeAppCheck, ReCaptchaV3Provider, CustomProvider } from 'firebase/app-check'
+import { initializeAppCheck, ReCaptchaV3Provider, CustomProvider, getToken } from 'firebase/app-check'
 import { connectStorageEmulator } from 'firebase/storage'
 
 type RemoteConfig = Record<string, any>
@@ -82,11 +82,31 @@ export default defineNuxtPlugin(async ({ provide, $config }) => {
             }
         } else {
             try {
-                initializeAppCheck(firebaseApp, {
+                const appCheck = initializeAppCheck(firebaseApp, {
                     provider: new ReCaptchaV3Provider(siteKey),
                     isTokenAutoRefreshEnabled: true,
                 })
+                if (isCypress) {
+                    (window as any).__appCheckDebugInfo = {
+                        mode: 'recaptcha-debug',
+                        hasDebugToken: Boolean(windowDebugToken || envDebugToken),
+                    }
+                    void getToken(appCheck).then(
+                        () => {
+                            (window as any).__appCheckDebugInfo.tokenOk = true
+                        },
+                        (err: unknown) => {
+                            (window as any).__appCheckDebugInfo.tokenError = err instanceof Error ? err.message : String(err)
+                        },
+                    )
+                }
             } catch (e) {
+                if (isCypress) {
+                    (window as any).__appCheckDebugInfo = {
+                        mode: 'recaptcha-debug',
+                        initError: e instanceof Error ? e.message : String(e),
+                    }
+                }
                 console.debug('App Check already initialized or failed:', e)
             }
         }

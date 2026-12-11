@@ -41,9 +41,13 @@ export function assertCallableSuccess(alias: `@${string}`, label: string): void 
         ? `, appCheckExchange=${JSON.stringify(lastAppCheckExchange)}`
         : '';
     const body = JSON.stringify(interception.response?.body ?? null);
-    expect(
-      status,
-      `${label} failed (status=${status}, hasAuth=${hasAuth}, appCheck=${appCheckState}${exchangeInfo}, body=${body})`,
-    ).to.eq(200);
+    cy.window({ log: false }).then((win) => {
+      const appCheckInfo = (win as unknown as Record<string, unknown>).__appCheckDebugInfo;
+      const infoText = appCheckInfo ? `, appCheckInfo=${JSON.stringify(appCheckInfo)}` : '';
+      expect(
+        status,
+        `${label} failed (status=${status}, hasAuth=${hasAuth}, appCheck=${appCheckState}${exchangeInfo}${infoText}, body=${body})`,
+      ).to.eq(200);
+    });
   });
 }

@@ -12,6 +12,11 @@ beforeEach(() => {
   setLastAppCheckExchange(null);
   cy.setCookie('i18n_redirected', 'en');
   cy.intercept('POST', 'https://content-firebaseappcheck.googleapis.com/**', (req) => {
+    setLastAppCheckExchange({
+      url: req.url.split('?')[0],
+      status: -1,
+      body: 'request-started',
+    });
     req.continue((res) => {
       setLastAppCheckExchange({
         url: req.url.split('?')[0],
