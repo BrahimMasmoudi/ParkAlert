@@ -17,3 +17,21 @@ export function generateRunPlate(runId: string, suffix = '0'): string {
   const l4 = letters[(n >>> 25) % letters.length];
   return `${l1}${l2}-${digits}-${l3}${l4}`;
 }
+
+export function assertCallableSuccess(alias: `@${string}`, label: string): void {
+  cy.wait(alias).then((interception) => {
+    const status = interception.response?.statusCode;
+    const hasAuth = Boolean(interception.request.headers.authorization);
+    const appCheckHeader = interception.request.headers['x-firebase-appcheck'];
+    const appCheckState = !appCheckHeader
+      ? 'missing'
+      : appCheckHeader === 'placeholder-token'
+        ? 'placeholder'
+        : 'present';
+    const body = JSON.stringify(interception.response?.body ?? null);
+    expect(
+      status,
+      `${label} failed (status=${status}, hasAuth=${hasAuth}, appCheck=${appCheckState}, body=${body})`,
+    ).to.eq(200);
+  });
+}

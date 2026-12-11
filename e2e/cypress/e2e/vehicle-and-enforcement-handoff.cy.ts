@@ -1,4 +1,4 @@
-import { generateRunPlate } from '../support/helpers';
+import { assertCallableSuccess, generateRunPlate } from '../support/helpers';
 
 describe('Cross-role vehicle and enforcement handoff', () => {
   const runId = Cypress.expose('E2E_RUN_ID') || 'local';
@@ -46,7 +46,7 @@ describe('Cross-role vehicle and enforcement handoff', () => {
       .contains('button', /Submit Registration/i)
       .should('not.be.disabled')
       .click();
-    cy.wait('@addCar').its('response.statusCode').should('eq', 200);
+    assertCallableSuccess('@addCar', 'addCar');
     cy.get('[role="dialog"]').should('not.exist');
     cy.contains(plate).should('be.visible');
 
@@ -95,7 +95,7 @@ describe('Cross-role vehicle and enforcement handoff', () => {
       cy.get('[role="dialog"]').contains('button', /^Next$/i).should('not.be.disabled').click();
       cy.get('#plate-input').clear().type(plate);
       cy.get('#submit-report-btn').should('not.be.disabled').click();
-      cy.wait('@createReport').its('response.statusCode').should('eq', 200);
+      assertCallableSuccess('@createReport', 'createReport');
       cy.get('[role="dialog"]').should('not.exist');
       cy.contains(plate).should('be.visible');
     }

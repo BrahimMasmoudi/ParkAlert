@@ -1,3 +1,5 @@
+import { assertCallableSuccess } from '../support/helpers';
+
 describe('Admin staff management and multi-role switching', () => {
   const runId = Cypress.expose('E2E_RUN_ID') || 'local';
   const adminUid = `e2e-${runId}-admin`;
@@ -26,7 +28,7 @@ describe('Admin staff management and multi-role switching', () => {
     cy.get('#admin-staff-role-select').click();
     cy.contains('[role="option"]', /Agent/i).click();
     cy.get('#admin-staff-save-btn').click();
-    cy.wait('@upsertStaff').its('response.statusCode').should('eq', 200);
+    assertCallableSuccess('@upsertStaff', 'upsertStaffMember');
     cy.get('[role="dialog"]').should('not.exist');
 
     cy.get('#admin-search-input').clear().type(targetEmail);
@@ -37,7 +39,7 @@ describe('Admin staff management and multi-role switching', () => {
       cy.contains('button', /Disable/i).click();
     });
     cy.get('#admin-staff-status-confirm-btn').click();
-    cy.wait('@setStaffStatus').its('response.statusCode').should('eq', 200);
+    assertCallableSuccess('@setStaffStatus', 'setStaffAccountStatus (disable)');
     cy.get('[role="dialog"]').should('not.exist');
     cy.contains('tr', targetEmail).should('contain.text', 'Disabled');
 
@@ -45,7 +47,7 @@ describe('Admin staff management and multi-role switching', () => {
       cy.contains('button', /Enable/i).click();
     });
     cy.get('#admin-staff-status-confirm-btn').click();
-    cy.wait('@setStaffStatus').its('response.statusCode').should('eq', 200);
+    assertCallableSuccess('@setStaffStatus', 'setStaffAccountStatus (enable)');
     cy.get('[role="dialog"]').should('not.exist');
     cy.contains('tr', targetEmail).should('contain.text', 'Active');
 

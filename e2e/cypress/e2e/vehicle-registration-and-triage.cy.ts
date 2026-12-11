@@ -1,4 +1,4 @@
-import { generateRunPlate } from '../support/helpers';
+import { assertCallableSuccess, generateRunPlate } from '../support/helpers';
 
 describe('Vehicle registration, acceptance, and refusal across Owner and Police', () => {
   const runId = Cypress.expose('E2E_RUN_ID') || 'local';
@@ -37,7 +37,7 @@ describe('Vehicle registration, acceptance, and refusal across Owner and Police'
       .contains('button', /Submit Registration/i)
       .should('not.be.disabled')
       .click();
-    cy.wait('@addCar').its('response.statusCode').should('eq', 200);
+    assertCallableSuccess('@addCar', 'addCar');
     cy.get('[role="dialog"]').should('not.exist');
     cy.contains(plate).should('be.visible');
     cy.contains(/Activation Pending/i).should('be.visible');
