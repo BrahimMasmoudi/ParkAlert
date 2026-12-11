@@ -10,16 +10,15 @@
         <UFormField
           :label="$t('owner.modals.add_car.plate_label')"
           required
-          :error="plateError"
+          :error="plateAvailabilityError"
           :help="transferMessage"
+          class="sm:col-span-2"
         >
-          <UInput
+          <PlateInputField
             v-model="formState.plateNumber"
-            dir="ltr"
-            :placeholder="$t('owner.modals.add_car.plate_placeholder')"
-            class="font-mono text-lg uppercase tracking-wider w-full"
+            v-model:plate-type="plateType"
             size="xl"
-            :loading="isCheckingPlate"
+            input-class="text-lg tracking-wider"
             :disabled="isTransferMode || Boolean(props.carToEdit)"
           />
         </UFormField>
@@ -153,6 +152,7 @@ const { userProfile } = storeToRefs(userStore)
 const storage = useFirebaseStorage()
 const toast = useToast()
 
+const plateType = ref<import('~/composables/useVehicleValidation').PlateType>('FR')
 const formState = ref({
   plateNumber: '',
   brand: '',
@@ -185,6 +185,7 @@ function resetModalState() {
   transferMessage.value = ''
   plateAvailabilityError.value = ''
   selectedFile.value = null
+  plateType.value = 'FR'
 }
 
 watch(
@@ -192,6 +193,7 @@ watch(
   ([open, carToEdit]) => {
     resetModalState()
     if (open && carToEdit) {
+      plateType.value = carToEdit.plateType ?? 'FR'
       formState.value = {
         plateNumber: carToEdit.plateNumber,
         brand: carToEdit.brand,
@@ -211,10 +213,10 @@ watch(
   { immediate: true }
 )
 
-const { isFrenchPlateValid, formatFrenchPlate } = useVehicleValidation()
-const isPlateValid = computed(() => isFrenchPlateValid(formState.value.plateNumber))
+const { isPlateBaselineValid, formatPlateOnBlur } = useVehicleValidation()
+const isPlateValid = computed(() => isPlateBaselineValid(formState.value.plateNumber, plateType.value))
 
-watch(() => formState.value.plateNumber, (newVal) => {
+watch([() => formState.value.plateNumber, () => plateType.value], ([newVal, currentType]) => {
   clearPendingPlateCheck()
   plateAvailabilityError.value = ''
 
@@ -224,12 +226,7 @@ watch(() => formState.value.plateNumber, (newVal) => {
     return
   }
 
-  const formatted = formatFrenchPlate(newVal)
-  if (formatted !== newVal) {
-    formState.value.plateNumber = formatted
-  }
-
-  if (!isFrenchPlateValid(formatted) || props.carToEdit) {
+  if (!isPlateBaselineValid(newVal, currentType) || props.carToEdit) {
     isTransferMode.value = false
     transferMessage.value = ''
     return
@@ -240,7 +237,7 @@ watch(() => formState.value.plateNumber, (newVal) => {
 
   debounceTimer = setTimeout(async () => {
     try {
-      const result = await carsStore.checkPlate(formatted)
+      const result = await carsStore.checkPlate(newVal, currentType)
       if (seq !== checkSequence) return
 
       if (result.available) {
@@ -416,7 +413,8 @@ const submitAddCar = async () => {
     }
     else {
       await carsStore.addCar({
-        plateNumber: formState.value.plateNumber,
+        plateNumber: formatPlateOnBlur(formState.value.plateNumber, plateType.value),
+        plateType: plateType.value,
         brand: formState.value.brand,
         model: formState.value.model,
         color: formState.value.color,

@@ -164,19 +164,12 @@
           >
         </div>
 
-        <UInput
-          id="plate-input"
+        <PlateInputField
           v-model="plateNumber"
-          dir="ltr"
-          :placeholder="$t('agent.form.plate_placeholder')"
+          v-model:plate-type="plateType"
           size="xl"
-          :color="plateNumber && !isPlateValid ? 'error' : 'neutral'"
-          class="text-center font-mono text-2xl uppercase tracking-widest w-full"
-          autofocus
+          input-class="text-center text-2xl tracking-widest"
         />
-        <p v-if="plateNumber && !isPlateValid" class="text-red-700 dark:text-red-400 text-sm text-center">
-          {{ $t('agent.form.invalid_plate') }}
-        </p>
 
         <div class="flex gap-2">
           <UButton
@@ -223,7 +216,7 @@ const authStore = useAuthStore()
 const toast = useToast()
 const storage = useFirebaseStorage()
 const { compressImage } = useImageCompression()
-const { isFrenchPlateValid, formatFrenchPlate } = useVehicleValidation()
+const { isPlateBaselineValid, formatPlateOnBlur } = useVehicleValidation()
 
 const step = ref(1)
 const slotState = reactive<Record<ReportPhotoSlot, SlotData>>({
@@ -235,6 +228,7 @@ const slotState = reactive<Record<ReportPhotoSlot, SlotData>>({
 const location = ref<{ lat: number; lng: number } | null>(null)
 const locationAddress = ref('')
 const plateNumber = ref('')
+const plateType = ref<import('~/composables/useVehicleValidation').PlateType>('FR')
 const uploading = ref(false)
 const locating = ref(false)
 
@@ -263,11 +257,7 @@ const hasRequiredPhotos = computed(() => Boolean(slotState.context.file && slotS
 const isAnyCompressing = computed(() =>
   slotState.context.compressing || slotState.plate.compressing || slotState.extra.compressing,
 )
-const isPlateValid = computed(() => isFrenchPlateValid(plateNumber.value.trim()))
-
-watch(plateNumber, (newVal) => {
-  if (newVal) plateNumber.value = formatFrenchPlate(newVal)
-})
+const isPlateValid = computed(() => isPlateBaselineValid(plateNumber.value, plateType.value))
 
 watch(isOpen, (newVal) => {
   if (newVal) resetForm()
@@ -301,6 +291,7 @@ function resetForm() {
   location.value = null
   locationAddress.value = ''
   plateNumber.value = ''
+  plateType.value = 'FR'
 }
 
 async function onFileChange(slot: ReportPhotoSlot, e: Event) {
@@ -379,7 +370,8 @@ async function submitReport() {
     )
 
     await reportsStore.createReport({
-      plateNumber: plateNumber.value.trim().toUpperCase(),
+      plateNumber: formatPlateOnBlur(plateNumber.value, plateType.value),
+      plateType: plateType.value,
       location: location.value,
       photos: uploadedPhotos,
       address: locationAddress.value,

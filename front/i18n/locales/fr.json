@@ -562,5 +562,26 @@
       "save_failed": "Échec de la mise à jour",
       "status_failed": "Échec de la mise à jour du statut"
     }
+  },
+  "plate": {
+    "selectorLabel": "Origine de la plaque",
+    "previewLabel": "Format :",
+    "baselineError": "La plaque doit contenir entre 2 et 15 lettres ou chiffres.",
+    "types": {
+      "FR": "France",
+      "TN_STD": "Tunisie (Standard)",
+      "TN_RS": "Tunisie (RS)",
+      "OTHER": "Étrangère / Autre"
+    },
+    "hints": {
+      "TN_STD": "Saisissez uniquement les chiffres à gauche et à droite de تونس (TUN/TN/تونس sont retirés automatiquement).",
+      "TN_RS": "Saisissez les chiffres de la plaque RS (RS / ن ت sont retirés automatiquement).",
+      "OTHER": "Saisissez la plaque telle qu'elle apparaît sur le véhicule ou le document."
+    },
+    "warnings": {
+      "FR": "Ne correspond pas à une plaque française standard (ex. AB-123-CD). Vérifiez ou changez d'origine.",
+      "TN_STD": "Ne correspond pas à une plaque tunisienne standard (ex. 123 تونس 4567). Vérifiez ou changez d'origine.",
+      "TN_RS": "Ne correspond pas à une plaque RS standard (ex. 123456 RS). Vérifiez ou changez d'origine."
+    }
   }
 }

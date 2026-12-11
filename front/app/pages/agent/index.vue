@@ -98,17 +98,13 @@
           />
 
           <UFormField :label="$t('agent.edit_plate.plate_label')">
-            <UInput
+            <PlateInputField
               v-model="editedPlate"
-              dir="ltr"
+              v-model:plate-type="editedPlateType"
               size="xl"
-              :placeholder="$t('agent.form.plate_placeholder')"
-              class="font-mono text-xl uppercase tracking-widest"
+              input-class="text-xl tracking-widest"
             />
           </UFormField>
-          <p v-if="editedPlate && !isEditedPlateValid" class="text-red-700 dark:text-red-400 text-xs">
-            {{ $t('agent.form.invalid_plate') }}
-          </p>
         </div>
       </template>
       <template #footer>
@@ -147,23 +143,20 @@ definePageMeta({
 
 const reportsStore = useReportsStore()
 const { fetchEvidenceUrls, loadingEvidence } = useDocumentViewer()
-const { isFrenchPlateValid, formatFrenchPlate } = useVehicleValidation()
+const { isPlateBaselineValid, formatPlateOnBlur } = useVehicleValidation()
 
 const isOpen = ref(false)
 const isEditOpen = ref(false)
 const editingReport = ref<Report | null>(null)
 const editedPlate = ref('')
+const editedPlateType = ref<import('~/composables/useVehicleValidation').PlateType>('FR')
 const evidenceItems = ref<EvidenceUrlItem[]>([])
 
 const sortedAgentReports = computed(() =>
   [...(reportsStore.agentReports ?? [])].sort((a, b) => b.timestamp - a.timestamp),
 )
 
-const isEditedPlateValid = computed(() => isFrenchPlateValid(editedPlate.value.trim()))
-
-watch(editedPlate, (val) => {
-  if (val) editedPlate.value = formatFrenchPlate(val)
-})
+const isEditedPlateValid = computed(() => isPlateBaselineValid(editedPlate.value, editedPlateType.value))
 
 function statusColor(status: Report['status']) {
   if (status === 'pending') return 'warning'
@@ -189,6 +182,7 @@ async function loadEditingEvidence() {
 async function openEditModal(report: Report) {
   editingReport.value = report
   editedPlate.value = report.plateNumber
+  editedPlateType.value = report.plateType ?? 'FR'
   evidenceItems.value = []
   isEditOpen.value = true
   await loadEditingEvidence()
@@ -196,7 +190,11 @@ async function openEditModal(report: Report) {
 
 async function saveEditedPlate() {
   if (!editingReport.value || !isEditedPlateValid.value) return
-  await reportsStore.updatePendingReportPlate(editingReport.value.id, editedPlate.value.trim().toUpperCase())
+  await reportsStore.updatePendingReportPlate(
+    editingReport.value.id,
+    formatPlateOnBlur(editedPlate.value, editedPlateType.value),
+    editedPlateType.value,
+  )
   isEditOpen.value = false
   editingReport.value = null
 }

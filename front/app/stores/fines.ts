@@ -97,6 +97,7 @@ export const useFinesStore = defineStore('fines', () => {
     reportId: string
     ownerId: string
     plateNumber: string
+    plateType?: import('~/composables/useVehicleValidation').PlateType
     expectedPlateNumber?: string
     amount: number
     notes?: string
