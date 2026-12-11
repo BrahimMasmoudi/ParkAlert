@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test:e2e": "cypress run",
-    "test:e2e:local": "E2E_USE_EMULATOR=true CYPRESS_BASE_URL=http://localhost:3000 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_STORAGE_EMULATOR_HOST=127.0.0.1:9199 NUXT_PUBLIC_FIREBASE_PROJECT_ID=park-alert-staging cypress run",
+    "test:e2e": "cypress run --browser chrome",
+    "test:e2e:local": "E2E_USE_EMULATOR=true CYPRESS_BASE_URL=http://localhost:3000 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_STORAGE_EMULATOR_HOST=127.0.0.1:9199 NUXT_PUBLIC_FIREBASE_PROJECT_ID=park-alert-staging cypress run --browser chrome",
     "test:e2e:open": "cypress open",
     "cleanup": "node scripts/cleanup.ts",
     "typecheck": "tsc --noEmit"
