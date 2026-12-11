@@ -91,7 +91,8 @@ describe('Cross-role vehicle and enforcement handoff', () => {
       cy.get('[role="dialog"]').contains('button', /^Next$/i).should('not.be.disabled').click();
       cy.get('#plate-input').clear().type(plate);
       cy.get('#submit-report-btn').should('not.be.disabled').click();
-      cy.contains(plate, { timeout: 20000 }).should('be.visible');
+      cy.get('[role="dialog"]').should('not.exist');
+      cy.contains(plate).should('be.visible');
     }
 
     // 4. Police sees both Agent complaints on /police, accepts #1 (issues fine), and dismisses #2

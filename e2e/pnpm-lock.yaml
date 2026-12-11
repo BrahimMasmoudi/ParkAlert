@@ -15,8 +15,8 @@ importers:
         specifier: ^16.5.1
         version: 16.5.1
       cypress-firebase:
-        specifier: ^3.0.1
-        version: 3.0.2(firebase-admin@13.10.0(@firebase/app-compat@0.4.2)(@firebase/app@0.13.2))
+        specifier: ^4.6.0
+        version: 4.6.0(firebase-admin@13.10.0(@firebase/app-compat@0.4.2)(@firebase/app@0.13.2))
       firebase:
         specifier: ^11.4.0
         version: 11.10.0
@@ -563,10 +563,10 @@ packages:
     resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
     engines: {node: '>= 8'}
 
-  cypress-firebase@3.0.2:
-    resolution: {integrity: sha512-tlVH2MPSxtSo45CCksTmDHq+QY9CRxaDwzA+LbpPifKIUeIo6adfwRKYvjjKLjM4SDZwIqz4Vp+8oTCAl8CleA==}
+  cypress-firebase@4.6.0:
+    resolution: {integrity: sha512-oe5I+sGjjHNo6zJ5r9mL6yBa9kN2nGAFMuQJNniIzWM9PkFEvLC70IggzkpnsaUCLZUiuBXXJ2MDQhkMFr06MA==}
     peerDependencies:
-      firebase-admin: ^11.0.0
+      firebase-admin: '>=11.0.0'
 
   cypress@16.5.1:
     resolution: {integrity: sha512-zKJQmgiF8ADn6i9kzgv2RaJqUr26JIEWNk/MwcPXE9Wnv1Ekq43oTvT/FGnrcEBCgez5Y+GGDzmvdUpZWiJ2xg==}
@@ -2075,7 +2075,7 @@ snapshots:
       shebang-command: 2.0.0
       which: 2.0.2
 
-  cypress-firebase@3.0.2(firebase-admin@13.10.0(@firebase/app-compat@0.4.2)(@firebase/app@0.13.2)):
+  cypress-firebase@4.6.0(firebase-admin@13.10.0(@firebase/app-compat@0.4.2)(@firebase/app@0.13.2)):
     dependencies:
       firebase-admin: 13.10.0(@firebase/app-compat@0.4.2)(@firebase/app@0.13.2)
 

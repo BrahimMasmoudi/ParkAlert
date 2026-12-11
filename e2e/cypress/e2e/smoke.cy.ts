@@ -25,7 +25,7 @@ describe('ParkAlert staging smoke suite', () => {
     cy.get('body').should('not.be.empty');
 
     cy.visit('/login');
-    cy.get('#google-signin-btn', { timeout: 25000 }).should('be.visible');
+    cy.get('#google-signin-btn').should('be.visible');
   });
 
   it('authenticates an ephemeral user via cypress-firebase and loads role selection', () => {

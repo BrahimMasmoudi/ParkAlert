@@ -39,15 +39,14 @@ declare global {
 }
 
 Cypress.Commands.add('switchRoleUser', (uid: string) => {
-  cy.logout();
-  cy.clearAllLocalStorage();
-  cy.clearAllSessionStorage();
   cy.url().then((url) => {
     if (!url.startsWith('http')) {
       cy.visit('/login');
-      cy.get('#google-signin-btn').should('be.visible');
     }
   });
+  cy.logout();
+  cy.clearAllLocalStorage();
+  cy.clearAllSessionStorage();
   cy.login(uid);
   cy.wrap(null).should(() => {
     expect(app?.auth().currentUser?.uid).to.eq(uid);

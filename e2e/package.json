@@ -12,7 +12,7 @@
   "devDependencies": {
     "@types/node": "^24.0.0",
     "cypress": "^16.5.1",
-    "cypress-firebase": "^3.0.1",
+    "cypress-firebase": "^4.6.0",
     "firebase": "^11.4.0",
     "firebase-admin": "^13.2.0",
     "typescript": "^5.8.2"

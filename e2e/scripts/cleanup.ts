@@ -126,11 +126,23 @@ async function collectAuthUsersByPrefix(prefix: string): Promise<admin.auth.User
 
 async function deleteStoragePrefix(prefix: string): Promise<number> {
   const bucket = admin.storage().bucket();
-  const [files] = await bucket.getFiles({ prefix });
-  for (const file of files) {
-    await file.delete({ ignoreNotFound: true });
+  try {
+    const getFilesPromise = bucket.getFiles({ prefix, autoPaginate: false, maxResults: 1000 });
+    const timeoutPromise = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error(`Storage list timeout for prefix ${prefix}`)), 10000),
+    );
+    const [files] = await Promise.race([getFilesPromise, timeoutPromise]);
+    for (const file of files) {
+      await file.delete({ ignoreNotFound: true });
+    }
+    return files.length;
+  } catch (error) {
+    if (isEmulatorMode()) {
+      console.warn(`Skipping storage cleanup for ${prefix}:`, (error as Error).message);
+      return 0;
+    }
+    throw error;
   }
-  return files.length;
 }
 
 export async function cleanupByScope(params: {
