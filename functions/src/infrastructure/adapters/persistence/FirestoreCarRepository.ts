@@ -1,7 +1,7 @@
 import { CarRepository, PlateLookupOptions } from '../../../domain/repositories/car.repository';
 import { Car, CarAuditLog } from '../../../domain/entities/car.entity';
 import { TransactionContext } from '../../../domain/repositories/transaction.port';
-import { normalizePlate } from '../../../domain/value-objects/plate';
+import { extractSearchPlateCandidates, normalizePlate, PlateType } from '../../../domain/value-objects/plate';
 import { FirestoreConnector } from '../../connectors/FirestoreConnector';
 import { asFirestoreTransaction } from './FirestoreTransactionRunner';
 
@@ -58,17 +58,72 @@ export class FirestoreCarRepository implements CarRepository {
     return fallbackCar;
   }
 
+  async getByPlateKey(
+    plateKey: string,
+    plateType: PlateType,
+    normalizedPlate: string,
+    tx?: TransactionContext
+  ): Promise<Car | null> {
+    const plateKeyQuery = this.connector.db
+      .collection('cars')
+      .where('plateKey', '==', plateKey);
+    const firestoreTx = asFirestoreTransaction(tx);
+    const snapshot = firestoreTx ? await firestoreTx.get(plateKeyQuery) : await plateKeyQuery.get();
+
+    const eligible = snapshot.docs
+      .map((doc) => ({ ...(doc.data() as Car), id: (doc.data() as Car).id ?? doc.id }))
+      .filter((car) => car.status !== 'archived' && car.status !== 'rejected');
+
+    if (eligible.length > 0) {
+      return eligible.find((car) => car.status === 'active') ?? eligible[0];
+    }
+
+    if (plateType === 'FR' && normalizedPlate) {
+      const legacyQuery = this.connector.db
+        .collection('cars')
+        .where('plateNumberNormalized', '==', normalizedPlate);
+      const legacySnapshot = firestoreTx ? await firestoreTx.get(legacyQuery) : await legacyQuery.get();
+
+      const legacyEligible = legacySnapshot.docs
+        .map((doc) => ({ ...(doc.data() as Car), id: (doc.data() as Car).id ?? doc.id }))
+        .filter(
+          (car) =>
+            (!car.plateType || car.plateType === 'FR') &&
+            car.status !== 'archived' &&
+            car.status !== 'rejected'
+        );
+
+      if (legacyEligible.length > 0) {
+        return legacyEligible.find((car) => car.status === 'active') ?? legacyEligible[0];
+      }
+
+      const fallbackCar = await this.getById(normalizedPlate, tx);
+      if (
+        fallbackCar &&
+        (!fallbackCar.plateType || fallbackCar.plateType === 'FR') &&
+        fallbackCar.status !== 'archived' &&
+        fallbackCar.status !== 'rejected'
+      ) {
+        return { ...fallbackCar, id: fallbackCar.id ?? normalizedPlate };
+      }
+    }
+
+    return null;
+  }
+
   async getAllByPlateNumber(
     plateNumber: string,
     tx?: TransactionContext,
     options?: PlateLookupOptions
   ): Promise<Car[]> {
-    const normalized = normalizePlate(plateNumber);
-    if (!normalized) return [];
+    const candidates = extractSearchPlateCandidates(plateNumber).slice(0, 10);
+    if (candidates.length === 0) return [];
+    const normalized = candidates[0];
 
-    const plateQuery = this.connector.db
-      .collection('cars')
-      .where('plateNumberNormalized', '==', normalized);
+    const plateQuery =
+      candidates.length === 1
+        ? this.connector.db.collection('cars').where('plateNumberNormalized', '==', candidates[0])
+        : this.connector.db.collection('cars').where('plateNumberNormalized', 'in', candidates);
     const firestoreTx = asFirestoreTransaction(tx);
     const snapshot = firestoreTx ? await firestoreTx.get(plateQuery) : await plateQuery.get();
 

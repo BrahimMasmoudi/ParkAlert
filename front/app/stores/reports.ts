@@ -5,6 +5,7 @@ import { useCollection, useFirestore, useCurrentUser } from 'vuefire'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { getOptionalTimestampMillis, getTimestampMillis } from '~/utils/timestamp'
+import type { PlateType } from '~/composables/useVehicleValidation'
 
 export type ReportPhotoSlot = 'context' | 'plate' | 'extra'
 
@@ -17,6 +18,9 @@ export interface Report {
   id: string
   agentId: string
   plateNumber: string
+  plateNumberNormalized?: string
+  plateType?: PlateType
+  plateKey?: string
   location?: { lat: number; lng: number } | null
   photos: ReportPhoto[]
   photoUrl: string
@@ -42,6 +46,9 @@ export function normalizeReportFromFirestore(id: string, data: DocumentData): Re
     id,
     agentId: data.agentId || '',
     plateNumber: data.plateNumber || '',
+    plateNumberNormalized: data.plateNumberNormalized || undefined,
+    plateType: data.plateType || 'FR',
+    plateKey: data.plateKey || undefined,
     photos,
     photoUrl: legacyUrl,
     status: data.status || 'pending',
@@ -152,6 +159,7 @@ export const useReportsStore = defineStore('reports', () => {
 
   async function createReport(payload: {
     plateNumber: string
+    plateType?: PlateType
     location?: { lat: number; lng: number } | null
     photos: ReportPhoto[]
     address?: string
@@ -178,10 +186,10 @@ export const useReportsStore = defineStore('reports', () => {
     }
   }
 
-  async function updatePendingReportPlate(reportId: string, plateNumber: string) {
+  async function updatePendingReportPlate(reportId: string, plateNumber: string, plateType: PlateType = 'FR') {
     return withActing(reportId, async () => {
       try {
-        await callFn('updatePendingReportPlate', { reportId, plateNumber })
+        await callFn('updatePendingReportPlate', { reportId, plateNumber, plateType })
         toast.add({
           title: 'Success',
           description: 'Plate number updated.',

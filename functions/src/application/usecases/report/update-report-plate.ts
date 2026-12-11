@@ -4,12 +4,18 @@ import { UserRepository } from '../../../domain/repositories/user.repository';
 import { EnforcementAuditPort } from '../../../domain/repositories/enforcement-audit.port';
 import { TransactionRunner } from '../../../domain/repositories/transaction.port';
 import { DomainError } from '../../../domain/errors/domain.error';
-import { isValidPlateFormat, normalizePlate } from '../../../domain/value-objects/plate';
+import {
+  isValidBaselinePlate,
+  isValidPlateType,
+  normalizePlateForType,
+  PlateType,
+} from '../../../domain/value-objects/plate';
 import { assertHasRole } from '../shared/user-authorization';
 
 export interface UpdatePendingReportPlateRequest {
   reportId: string;
   plateNumber: string;
+  plateType?: PlateType;
   actorId: string;
 }
 
@@ -26,15 +32,19 @@ export class UpdatePendingReportPlateUseCase {
 
   async execute(request: UpdatePendingReportPlateRequest): Promise<{ ok: true }> {
     const { reportId, plateNumber, actorId } = request;
+    const plateType: PlateType = request.plateType ?? 'FR';
     if (!reportId || !plateNumber || !actorId) {
       throw new DomainError('INVALID_ARGUMENT', 'reportId, plateNumber, and actorId are required');
     }
 
-    if (!isValidPlateFormat(plateNumber)) {
-      throw new DomainError('INVALID_ARGUMENT', 'Invalid license plate format');
+    if (!isValidPlateType(plateType)) {
+      throw new DomainError('INVALID_ARGUMENT', 'Invalid plateType');
     }
 
-    const formattedPlate = String(plateNumber).toUpperCase().trim();
+    const { normalized, plateKey, displayPlate } = normalizePlateForType(plateNumber, plateType);
+    if (!isValidBaselinePlate(normalized)) {
+      throw new DomainError('INVALID_ARGUMENT', 'Invalid license plate format');
+    }
 
     return this.transactionRunner.run(async (tx) => {
       const actor = await this.userRepository.getById(actorId, tx);
@@ -51,7 +61,9 @@ export class UpdatePendingReportPlateUseCase {
         throw new DomainError('FAILED_PRECONDITION', 'Report is no longer pending');
       }
 
-      if (normalizePlate(formattedPlate) === normalizePlate(report.plateNumber) && formattedPlate === report.plateNumber) {
+      const existingType = report.plateType ?? 'FR';
+      const existingNormalized = report.plateNumberNormalized ?? normalizePlateForType(report.plateNumber, existingType).normalized;
+      if (normalized === existingNormalized && displayPlate === report.plateNumber && plateType === existingType) {
         return { ok: true };
       }
 
@@ -59,7 +71,10 @@ export class UpdatePendingReportPlateUseCase {
       await this.reportRepository.update(
         reportId,
         {
-          plateNumber: formattedPlate,
+          plateNumber: displayPlate,
+          plateNumberNormalized: normalized,
+          plateType,
+          plateKey,
           originalPlateNumber: earliestOriginal,
           plateCorrectedBy: actorId,
           plateCorrectedAt: new Date(),
@@ -74,7 +89,7 @@ export class UpdatePendingReportPlateUseCase {
           actorId,
           action: 'UPDATE_REPORT_PLATE',
           originalPlate: report.plateNumber,
-          issuedPlate: formattedPlate,
+          issuedPlate: displayPlate,
           timestamp: new Date(),
         },
         tx

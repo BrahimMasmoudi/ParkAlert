@@ -4,12 +4,19 @@ import { UserRepository } from '../../../domain/repositories/user.repository';
 import { DocumentStoragePort } from '../../../domain/repositories/storage.port';
 import { Report, ReportPhoto, ReportPhotoSlot } from '../../../domain/entities/report.entity';
 import { DomainError } from '../../../domain/errors/domain.error';
-import { isValidPlateFormat, isValidReportPath } from '../../../domain/value-objects/plate';
+import {
+  isValidBaselinePlate,
+  isValidPlateType,
+  isValidReportPath,
+  normalizePlateForType,
+  PlateType,
+} from '../../../domain/value-objects/plate';
 import { assertHasRole } from '../shared/user-authorization';
 
 export interface CreateReportRequest {
   agentId: string;
   plateNumber: string;
+  plateType?: PlateType;
   location?: { lat: number; lng: number } | null;
   photos: ReportPhoto[];
   address?: string;
@@ -29,8 +36,14 @@ export class CreateReportUseCase {
     assertHasRole(user, 'agent', 'Only agents can file reports');
 
     const { plateNumber, location, photos, address } = request;
+    const plateType: PlateType = request.plateType ?? 'FR';
 
-    if (!plateNumber || !isValidPlateFormat(plateNumber)) {
+    if (!isValidPlateType(plateType)) {
+      throw new DomainError('INVALID_ARGUMENT', 'Invalid plateType');
+    }
+
+    const { normalized, plateKey, displayPlate } = normalizePlateForType(plateNumber ?? '', plateType);
+    if (!plateNumber || !isValidBaselinePlate(normalized)) {
       throw new DomainError('INVALID_ARGUMENT', 'Valid license plate number is required');
     }
 
@@ -86,7 +99,10 @@ export class CreateReportUseCase {
 
     const report: Omit<Report, 'id'> = {
       agentId: request.agentId,
-      plateNumber: String(plateNumber).toUpperCase().trim(),
+      plateNumber: displayPlate,
+      plateNumberNormalized: normalized,
+      plateType,
+      plateKey,
       location: location ?? null,
       photos: normalizedPhotos,
       address: typeof address === 'string' ? address.trim() : '',

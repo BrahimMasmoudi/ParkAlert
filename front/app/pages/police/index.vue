@@ -76,17 +76,14 @@
 
               <div class="flex items-start gap-2">
                 <div class="flex-1">
-                  <UInput
+                  <PlateInputField
                     v-model="fineForm.plateNumber"
-                    dir="ltr"
+                    v-model:plate-type="fineForm.plateType"
                     size="xl"
-                    class="font-mono text-xl uppercase tracking-widest w-full"
-                    :placeholder="$t('agent.form.plate_placeholder')"
-                    @input="scheduleOwnerLookup"
+                    input-class="text-xl tracking-widest"
+                    @update:model-value="scheduleOwnerLookup"
+                    @update:plate-type="scheduleOwnerLookup"
                   />
-                  <p v-if="fineForm.plateNumber && !isFinePlateValid" class="text-red-700 dark:text-red-400 text-xs mt-1">
-                    {{ $t('agent.form.invalid_plate') }}
-                  </p>
                 </div>
                 <UButton
                   size="xl"
@@ -424,17 +421,21 @@ const carsStore = useCarsStore()
 const userStore = useUserStore()
 const finesStore = useFinesStore()
 const { fetchEvidenceUrls, loadingEvidence } = useDocumentViewer()
-const { isFrenchPlateValid, formatFrenchPlate } = useVehicleValidation()
+const { isPlateBaselineValid, formatPlateOnBlur, extractSearchPlateCandidates } = useVehicleValidation()
 
 const searchQuery = ref('')
 const activeTab = ref('cars')
 
-function filterList<T extends { plateNumber?: string; ownerId?: string }>(list: T[] | null) {
+function filterList<T extends { plateNumber?: string; plateNumberNormalized?: string; ownerId?: string }>(list: T[] | null) {
   if (!list) return []
   if (!searchQuery.value.trim()) return list
   const q = searchQuery.value.toLowerCase()
+  const qCandidates = extractSearchPlateCandidates(searchQuery.value)
   return list.filter((item) => {
     const plateMatch = item.plateNumber?.toLowerCase().includes(q)
+      || (qCandidates.length > 0 && item.plateNumberNormalized
+        ? qCandidates.some(c => item.plateNumberNormalized!.includes(c))
+        : false)
     const owner = item.ownerId ? userStore.usersCache[item.ownerId] : null
     const ownerMatch = owner?.fullName?.toLowerCase().includes(q) || owner?.name?.toLowerCase().includes(q)
     return plateMatch || ownerMatch
@@ -521,6 +522,7 @@ function handleReviewReject() {
 
 const fineForm = reactive({
   plateNumber: '',
+  plateType: 'FR' as import('~/composables/useVehicleValidation').PlateType,
   expectedPlateNumber: '',
   selectedOwner: null as any,
   searching: false,
@@ -528,11 +530,7 @@ const fineForm = reactive({
   notes: '',
 })
 
-const isFinePlateValid = computed(() => isFrenchPlateValid(fineForm.plateNumber.trim()))
-
-watch(() => fineForm.plateNumber, (val) => {
-  if (val) fineForm.plateNumber = formatFrenchPlate(val)
-})
+const isFinePlateValid = computed(() => isPlateBaselineValid(fineForm.plateNumber, fineForm.plateType))
 
 const tabs = computed(() => [
   {
@@ -600,7 +598,7 @@ async function lookupOwner(plate: string) {
   fineForm.searching = true
   fineForm.selectedOwner = null
   try {
-    const car = await carsStore.getCarByPlate(plate)
+    const car = await carsStore.getCarByPlate(plate, fineForm.plateType)
     if (currentNonce !== lookupNonce) return
     if (car) {
       await userStore.fetchUser(car.ownerId)
@@ -648,6 +646,7 @@ async function checkReportSelfOwnership(report: Report) {
 async function openReport(report: Report) {
   selected.value = report
   fineForm.plateNumber = report.plateNumber
+  fineForm.plateType = report.plateType ?? 'FR'
   fineForm.expectedPlateNumber = report.plateNumber
   fineForm.selectedOwner = null
   evidenceItems.value = []
@@ -665,7 +664,8 @@ async function confirmFine() {
   await finesStore.issueFine({
     reportId: selected.value.id,
     ownerId: fineForm.selectedOwner.id,
-    plateNumber: fineForm.plateNumber.trim().toUpperCase(),
+    plateNumber: formatPlateOnBlur(fineForm.plateNumber, fineForm.plateType),
+    plateType: fineForm.plateType,
     expectedPlateNumber: fineForm.expectedPlateNumber,
     amount: fineForm.amount,
     notes: fineForm.notes,

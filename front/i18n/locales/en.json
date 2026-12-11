@@ -562,5 +562,26 @@
       "save_failed": "Failed to update staff",
       "status_failed": "Failed to update account status"
     }
+  },
+  "plate": {
+    "selectorLabel": "License plate origin",
+    "previewLabel": "Formatted:",
+    "baselineError": "Plate must contain 2 to 15 letters or digits.",
+    "types": {
+      "FR": "France",
+      "TN_STD": "Tunisia (Standard)",
+      "TN_RS": "Tunisia (RS)",
+      "OTHER": "Foreign / Other"
+    },
+    "hints": {
+      "TN_STD": "Type only the numbers left and right of تونس (TUN/TN/تونس are stripped automatically).",
+      "TN_RS": "Type the digits of the RS plate (RS / ن ت are stripped automatically).",
+      "OTHER": "Enter the plate as shown on the vehicle or document."
+    },
+    "warnings": {
+      "FR": "Does not match a standard French plate (e.g. AB-123-CD). Double-check or switch origin.",
+      "TN_STD": "Does not match a standard Tunisian plate (e.g. 123 تونس 4567). Double-check or switch origin.",
+      "TN_RS": "Does not match a standard RS plate (e.g. 123456 RS). Double-check or switch origin."
+    }
   }
 }

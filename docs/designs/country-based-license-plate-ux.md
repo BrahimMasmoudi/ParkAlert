@@ -1,38 +1,38 @@
-# Country-Based License Plate UX (Smart Formatting & Soft Validation)
+# Country-Based License Plate UX (Origin-Based Formatting & Soft Validation)
 
 *   **Author:** BrahimMasmoudi
-*   **Status:** Draft
-*   **Date:** 2026-12-10
+*   **Status:** Draft (Review Findings Resolved)
+*   **Date:** 2026-12-11
 
 --------------------------------------------------------------------------------
 
 ## Overview
 
-ParkAlert allows vehicle owners to register their cars, enforcement agents to report parking violations, and police officers to search vehicle and report records. Today, the application enforces French license plate rules everywhere: the frontend (`front/app/composables/useVehicleValidation.ts`) formats and validates only French SIV/FNI plates, and the backend (`functions/src/domain/value-objects/plate.ts`) rejects any plate that does not match French SIV or FNI patterns.
+ParkAlert allows vehicle owners to register their cars, enforcement agents to report parking violations, and police officers to search vehicle and report records. Today, the application enforces French license plate rules everywhere: the frontend (`front/app/composables/useVehicleValidation.ts`) formats and validates only French SIV (*Système d'Immatriculation des Véhicules*, e.g. `AA-123-AA`) and FNI (*Fichier National des Immatriculations*, e.g. `1234 AB 56`) plates, and the backend (`functions/src/domain/value-objects/plate.ts`) rejects any plate that does not match French SIV or FNI patterns.
 
-This design introduces a **plate type selector** (`France`, `Tunisia Standard`, `Tunisia RS`, and `Non-standard / Foreign`) across vehicle registration, violation reporting, and report plate correction. The selected plate type drives input placeholders, user guidance, display formatting, and non-blocking soft warnings, while keeping police search unrestricted across all plate origins.
+This design introduces a **plate type selector** (`France`, `Tunisia (Standard)`, `Tunisia (RS)`, and `Non-standard / Foreign`) across vehicle registration, violation reporting, report plate correction, and fine issuance. The selected plate type drives input placeholders, user guidance, display formatting, and non-blocking soft warnings, while keeping police search unrestricted across all plate origins.
 
 ## The Problem
 
-1. **Blocked Tunisian and foreign vehicles:** ParkAlert is used in both France and Tunisia, where vehicles include Tunisian standard plates (`123 تونس 4567`), Tunisian *Régime Suspensif* (`RS`) plates, and foreign cars (for example, a French car parked in Tunisia). Strict French regex validation blocks owners and agents from submitting these plates.
-2. **Input friction and silent data loss:** The current `normalizePlate` function strips all non-alphanumeric characters (`[^A-Z0-9]`), which silently removes Arabic `تونس` without guiding users on what to enter or handling `TUN`/`TN` prefixes consistently. Meanwhile, `formatFrenchPlate` rewrites the input on every keystroke and truncates SIV-like strings at 7 characters, causing cursor jumps on mobile keyboards and breaking input when a user switches plate types mid-entry.
-3. **Cross-country collisions vs. missed lookups:** Using a bare normalized plate string as a unique identifier risks collisions between countries, whereas strictly scoping lookups by plate type would cause a mismatch if an agent in a hurry logs a Tunisian car under `Non-standard / Foreign` while the owner registered it as `Tunisia Standard`.
+1. **Blocked Tunisian and foreign vehicles:** ParkAlert is used in both France and Tunisia, where vehicles include Tunisian standard plates (`123 تونس 4567`), Tunisian *Régime Suspensif* (`RS` / `ن ت`) plates, and foreign cars (for example, a French car parked in Tunisia). Strict French regex validation blocks owners and agents from submitting these plates.
+2. **Input friction and silent data loss:** The current `normalizePlate` function strips all non-alphanumeric characters (`[^A-Z0-9]`), which silently removes Arabic `تونس` without guiding users on what to enter or handling `TUN`/`TN` prefixes consistently. Meanwhile, `formatFrenchPlate` rewrites the input on every keystroke and truncates SIV-like strings at 7 characters, causing cursor jumps on mobile keyboards, preventing single-keystroke deletion past auto-inserted hyphens, and breaking input when a user switches plate types mid-entry.
+3. **Cross-country collisions vs. missed lookups:** Using a bare normalized plate string as a unique Firestore document ID (`car.id = formattedPlate`) causes collisions between countries, whereas strictly scoping lookups by plate type would cause a mismatch if an agent erroneously logs a Tunisian car under `Non-standard / Foreign` while the owner registered it as `Tunisia (Standard)`.
 
 ## Goals
 
-*   **Multi-origin plate entry:** Support `France`, `Tunisia Standard`, `Tunisia RS`, and `Non-standard / Foreign` across owner registration, agent reporting, and report plate correction.
-*   **Non-blocking soft validation:** Show a calm inline warning when a standard plate does not match the expected pattern, without blocking submission or forcing an extra photo upload.
-*   **Friction-free input behavior:** Provide clear placeholders and Tunisian guidance (entering the numbers left and right of `تونس`), preview formatting live without mutating the cursor mid-edit, and apply canonical formatting on `blur`.
-*   **Evidence-backed foreign/non-standard plates:** Require an attached document or photo (*carte grise* for owners, violation evidence photo for agents) when `Non-standard / Foreign` is selected.
-*   **Reliable cross-origin search and matching:** Prevent duplicate registrations within the same plate type while still allowing police search and report-to-owner matching to find records if the wrong plate type was selected.
-*   **Lightweight extensibility:** Centralize plate rules in a declarative, zero-dependency configuration so adding new countries later requires only adding a rule entry.
+*   **Multi-origin plate entry:** Support `France`, `Tunisia (Standard)`, `Tunisia (RS)`, and `Non-standard / Foreign` across owner registration, agent reporting, report plate correction, and police fine issuance.
+*   **Non-blocking soft validation:** Show a non-blocking amber inline warning when a standard plate does not match the expected pattern, without blocking submission (provided the baseline 2–15 alphanumeric character bound is met).
+*   **Cursor-safe input formatting:** Provide clear placeholders and Tunisian guidance (entering the numbers left and right of `تونس`), preview formatting live without mutating the cursor mid-edit, and apply canonical formatting on `blur` only when the input matches the expected format.
+*   **Evidence-backed records:** Rely on ParkAlert's existing unconditional upload requirements (*carte grise* registration certificate for owners; 2–3 violation photos for agents) so `Non-standard / Foreign` plates always have visual proof without extra gating logic.
+*   **Reliable cross-origin search and matching:** Prevent duplicate registrations within the same plate type using `plateKey` while still allowing police search and report-to-owner matching to find records across misclassified origins via `plateNumberNormalized`.
+*   **Centralized plate rules:** Keep backend normalization/keying minimal and pure, and centralize frontend formatting/soft-validation rules in a zero-dependency module.
 
 ## Non-Goals
 
 *   Encoding strict or soft validation regexes for every European or North African country on day one (handled by `Non-standard / Foreign` for now).
 *   Automatic camera OCR or license plate recognition from uploaded photos.
 *   Adding a separate physical plate photo upload field to owner registration (the required *carte grise* is sufficient proof).
-*   Migrating all existing French Firestore vehicle document IDs if backward-compatible reads can preserve existing bare IDs.
+*   Migrating existing French Firestore vehicle document IDs (legacy bare IDs are preserved via fallback reads).
 
 ## Open Questions
 
@@ -42,54 +42,49 @@ This design introduces a **plate type selector** (`France`, `Tunisia Standard`, 
 
 ### CUJ 1: Owner Registers a Tunisian Standard Vehicle
 
-*   **Given**: A vehicle owner opens the add-car modal (`OwnerAddCarModal.vue`) and has their *carte grise* ready to upload.
-*   **When**: They select `Tunisia Standard`, see the placeholder and hint to enter the numbers left and right of `تونس`, type `123 TUN 4567` (or `123 4567`), and leave the input field.
-*   **Then**: The input strips `TUN` and formats as `123 تونس 4567` (stored with `plateKey` `TN_STD__1234567` and `normalizedPlate` `1234567`), shows no blocking error, and allows registration to complete.
+*   **Given**: A vehicle owner opens the add-car modal (`OwnerAddCarModal.vue`) and has their *carte grise* (vehicle registration certificate) ready to upload.
+*   **When**: They select `Tunisia (Standard)`, see the placeholder and hint to enter the numbers left and right of `تونس`, type `123 TUN 4567` (or `123 4567`), and leave the input field (`blur`).
+*   **Then**: The input strips `TUN` and formats as `123 تونس 4567` (stored with `plateKey` `TN_STD__123-4567` and `plateNumberNormalized` `1234567`), shows no blocking error, and allows registration to complete.
 
 ### CUJ 2: Agent Reports a Foreign or Non-Standard Vehicle
 
-*   **Given**: An enforcement agent opens the new-report modal (`AgentNewReportModal.vue`) on the street for a Belgian or diplomatic car.
-*   **When**: They select `Non-standard / Foreign`, enter the plate string, and attach a violation evidence photo.
-*   **Then**: The form accepts the plate without pattern warnings, verifies that an evidence photo is attached, and submits the report with `plateType: 'OTHER'`.
+*   **Given**: An enforcement agent opens the new-report modal (`AgentNewReportModal.vue`) on the street for a Belgian or diplomatic car and attaches the required violation photos.
+*   **When**: They select `Non-standard / Foreign` and enter the plate string.
+*   **Then**: The form accepts the plate without pattern warnings and submits the report with `plateType: 'OTHER'`, preserving the uppercase trimmed display string.
 
 ### CUJ 3: Agent Submits a Mismatched Standard Plate
 
-*   **Given**: An agent or owner selects `France` and types a legacy or unusual French plate that does not match SIV or FNI.
+*   **Given**: An agent or owner selects `France` and types a legacy or unusual French plate (between 2 and 15 alphanumeric characters) that does not match SIV or FNI.
 *   **When**: They leave the plate input field (`blur`).
-*   **Then**: A calm amber inline hint asks them to double-check or switch plate type, while the Submit button remains enabled so they are never blocked.
+*   **Then**: A non-blocking amber inline hint asks them to double-check or switch plate type, leaving the raw uppercase text unmangled so pattern mismatches do not block submission.
 
 ### CUJ 4: Police Searches Across Misclassified Origins
 
-*   **Given**: An owner registered `1234567` under `Tunisia Standard`, and an agent later logged a report for `1234567` under `Non-standard / Foreign`.
-*   **When**: A police officer types `1234567` into `PoliceSearchBar.vue`.
-*   **Then**: Search queries `normalizedPlate` without requiring a plate type or photo, returning both the vehicle and the report with their respective origin badges.
+*   **Given**: An owner registered `123 تونس 4567` under `Tunisia (Standard)` (`plateNumberNormalized: '1234567'`), and an agent later logged a report for `123 TUN 4567` under `Non-standard / Foreign`.
+*   **When**: A police officer types `123 TUN 4567` or `1234567` into `PoliceSearchBar.vue`.
+*   **Then**: Search normalizes the query (matching both raw alphanumeric and token-stripped candidates against `plateNumberNormalized`) without requiring a plate type or photo, returning both the vehicle and the report with their respective origin badges.
 
 ## Technical Plan (Architecture)
 
-### 1. Shared Declarative Plate Rules (`plateRules.ts`)
-A zero-dependency TypeScript registry defines all supported plate types in one place (mirrored or shared between `front/` and `functions/`):
+### 1. Declarative Plate Rules & Minimal Backend Core
 
-*   `PlateType`: `'FR' | 'TN_STD' | 'TN_RS' | 'OTHER'`
-*   `CountryCode`: `'FR' | 'TN' | 'OTHER'`
-*   Each entry in `PLATE_RULES[plateType]` specifies:
-    *   `countryCode`: `'FR' | 'TN' | 'OTHER'`
-    *   `label`: display label (e.g., `France`, `Tunisia (Standard)`, `Tunisia (RS)`, `Non-standard / Foreign`)
-    *   `placeholder`: example string (e.g., `AA-123-AA`, `123 تونس 4567`, `123456 RS`, `Enter plate`)
-    *   `hint`: optional helper text (for `TN_STD`: *"Type only the numbers left and right of تونس; TUN/TN/تونس are stripped automatically."*)
-    *   `stripTokens`: optional array of regexes applied **only** to that type before normalization (for `TN_STD`: Arabic `تونس` and word-boundary `\b(TUN|TN)\b`; for `TN_RS`: `\bRS\b` and Arabic `نت` / `ن ت` if entered)
-    *   `softRegex`: optional regex tested against the normalized string on `blur` (`undefined` for `OTHER`)
-    *   `formatDisplay(normalized)`: pure function returning the canonical display string (e.g., `AA-123-BB`, `123 تونس 4567`, `123456 RS`, or uppercase trimmed input for `OTHER`)
-    *   `requiresPhoto`: `boolean` (`true` only for `OTHER`)
+To avoid duplicating UI metadata in `functions/` while preventing normalization drift between frontend and backend:
+
+*   **Types:**
+    *   `PlateType`: `'FR' | 'TN_STD' | 'TN_RS' | 'OTHER'`
+    *   `CountryCode` (derived 1:1 in UI/domain, **not** persisted in Firestore): `'FR' | 'TN' | 'OTHER'`
+*   **Backend (`functions/src/domain/value-objects/plate.ts`):** Pure, zero-dependency functions for `isValidPlateType(type)`, `normalizePlateForType(raw, plateType)` (returning `{ normalized, canonical, plateKey, displayPlate }`), and `isValidBaselinePlate(normalized)` (enforcing 2–15 `[A-Z0-9]` characters).
+*   **Frontend (`front/app/utils/plateRules.ts`):** References the same normalization/keying rules (verified by a cross-package unit parity test) and adds UI-only metadata: `labelKey`, `placeholder`, `hintKey`, and `softRegex`:
+    *   `FR`: `softRegex` `/^(?:[A-Z]{2}\d{3}[A-Z]{2}|\d{1,4}[A-Z]{2,3}\d{2,3})$/` on `normalized`; formats SIV as `AA-123-AA` and FNI as `1234-AB-56`.
+    *   `TN_STD`: strips BiDi chars, `تونس`, and digit-adjacent `TUN`/`TN` (`(?:\b|(?<=\d))(?:TUN|TN)(?:\b|(?=\d))`). Preserves the left/right group separator (`-`) in `canonical` (e.g., `12 تونس 3456` → `12-3456`, `123 تونس 456` → `123-456`; if entered without a separator and length is 5–7 digits, splits before the last 4 digits so `1234567` → `123-4567`). `softRegex` `/^\d{1,3}-\d{1,4}$/` on `canonical`; formats as `${left} تونس ${right}`.
+    *   `TN_RS`: strips BiDi chars, `RS` (`(?:\b|(?<=\d))RS(?:\b|(?=\d))`), and Arabic `ن ت` / `نت`. `softRegex` `/^\d{1,6}$/` on `normalized`; formats as `${normalized} RS`.
+    *   `OTHER`: no token stripping, no `softRegex`; `displayPlate` preserves `raw.trim().toUpperCase()`.
 
 ### 2. Input Normalization & Formatting Pipeline
-To avoid mobile cursor jumps and character truncation when switching plate types mid-entry:
 
-1.  **While typing:** The input stores the raw user text without injecting hyphens or slicing characters. A helper strips Unicode BiDi control characters (`\u200E`, `\u200F`, `\u202A–\u202E`) and shows a live formatted preview badge below the input using `PLATE_RULES[plateType].formatDisplay(normalized)`.
-2.  **On `blur`:** The input applies `formatDisplay(normalized)` to the field if `normalized` is non-empty, and evaluates `softRegex`.
-3.  **Soft validation:** If `softRegex` exists and fails on `blur`, an amber inline hint is shown (*"Does not match standard [Country] format. Double-check or switch type."*). The Submit button stays enabled.
-4.  **Photo check for `OTHER`:**
-    *   In `OwnerAddCarModal.vue`: the existing required `carteGrise` upload satisfies `requiresPhoto`.
-    *   In `AgentNewReportModal.vue` and `update-report-plate.ts`: at least one attached violation/plate photo (`photos` array with a `'plate'` or `'context'`/`'extra'` photo) satisfies `requiresPhoto`.
+1.  **While typing:** The input stores raw user text without injecting hyphens or slicing characters. A live preview badge below the input renders `formatDisplay(raw, plateType)` when `softRegex` matches.
+2.  **On `blur`:** If `softRegex` matches (or for `OTHER`), the input updates to `displayPlate`; if `softRegex` fails, the input keeps `raw.trim().toUpperCase()` without mangling characters and displays a non-blocking amber inline hint.
+3.  **Submission bounds:** Frontend and backend both enforce the 2–15 `[A-Z0-9]` baseline length bound on `plateNumberNormalized` before submitting. Existing unconditional upload checks (`carteGriseUrl` in `AddCarUseCase`; 2–3 `context`/`plate` photos in `CreateReportUseCase`) already cover `OTHER` without extra `requiresPhoto` flags.
 
 ### 3. Data Flow & Dual-Key Firestore Model
 
@@ -97,68 +92,57 @@ To avoid mobile cursor jumps and character truncation when switching plate types
   User Input + plateType
            |
            v
-  [Strip BiDi + type-specific tokens (تونس, TUN, TN)]
+  [Strip BiDi + type-specific tokens: تونس/TUN/TN for TN_STD; RS/نت/ن ت for TN_RS]
            |
            v
-  normalized = [A-Z0-9] uppercase (2..15 chars)
-  plateKey   = "${plateType}__${normalized}"   (e.g. "TN_STD__1234567")
-  display    = formatDisplay(normalized)        (e.g. "123 تونس 4567")
+  plateNumberNormalized = [A-Z0-9] uppercase (2..15 chars)
+  plateKey              = "${plateType}__${canonical}"  (e.g. "TN_STD__12-3456")
+  plateNumber (display) = formatDisplay(raw, plateType) (or raw.trim().toUpperCase() on mismatch)
            |
            +---> Owner Add Car / Check Plate:
-           |       Query cars where plateKey == "${plateType}__${normalized}"
-           |       (Fallback for FR: query plateNumberNormalized == normalized
-           |        or getById(normalized) for legacy docs lacking plateKey)
+           |       car.id = carRepository.generateId()
+           |       Uniqueness: query cars where plateKey == plateKey (active-first, ignoring archived/rejected)
+           |       (Fallback for FR: query plateNumberNormalized == normalized where plateType is absent or 'FR',
+           |        or getById(normalized) for legacy French docs)
            |
            +---> Agent Report / Police Search:
-                   Report stores plateType, countryCode, plateNumber (display),
-                   plateNumberNormalized (unscoped), and plateKey (scoped).
-                   PoliceSearchBar queries plateNumberNormalized (unscoped)
-                   so misclassified plates still surface with origin badges.
+                   Report stores plateType, plateKey, plateNumber (display), and plateNumberNormalized.
+                   IssueFineUseCase / owner matching prefers exact plateKey first, falling back to
+                   plateNumberNormalized only when no plateKey matches and only a single active car matches.
+                   Police search normalizes queries with candidate token stripping against plateNumberNormalized.
 ```
-
-*   **Entity fields (`Car` and `Report`):**
-    *   Keep existing `plateNumber` (stores `displayPlate`) and `plateNumberNormalized` (stores unscoped `normalized` `[A-Z0-9]`) so existing queries, UI cards, and audit logs continue working.
-    *   Add `plateType: PlateType` (defaulting to `'FR'` when absent on legacy documents), `countryCode: CountryCode` (defaulting to `'FR'`), and `plateKey: string` (`${plateType}__${plateNumberNormalized}`).
-*   **Uniqueness & legacy compatibility:**
-    *   `FirestoreCarRepository` adds `getByPlateKey(plateKey, tx)` for `check-plate` and `add-car` uniqueness checks (ignoring `archived` and `rejected` cars, matching current behavior). For `plateType === 'FR'`, if no `plateKey` match is found, it falls back to `plateNumberNormalized` / `getById(normalized)` so legacy French cars without `plateKey` are still respected.
-    *   `getAllByPlateNumber` (used by report-to-owner matching and police search) continues querying `plateNumberNormalized` so an agent picking `OTHER` for a `TN_STD` car still links/surfaces the vehicle.
-*   **Backend validation (`functions/src/domain/value-objects/plate.ts`):**
-    *   Replace the hard `FRENCH_PLATE_NORMALIZED_REGEX` rejection in `add-car`, `create-report`, and `update-report-plate` with baseline bounds: `plateNumberNormalized` must be 2–15 `[A-Z0-9]` characters, and `plateType` must be a valid member of `PLATE_RULES`.
-    *   When `plateType === 'OTHER'`, require a valid `carteGrisePath` (for cars) or at least one valid `reportPhotoPath` (for reports).
 
 ## Alternatives Considered
 
 ### Alternative A: As-You-Type Hyphen Injection (Current `formatFrenchPlate` Behavior)
 
 *   **Pros**: Users see hyphens inserted immediately without waiting for `blur`.
-*   **Cons**: Mutating the input value on every keystroke causes cursor jumps on mobile keyboards, makes backspacing over inserted hyphens frustrating, and truncates characters if the user types before selecting the right plate type.
-*   **Reason for Rejection**: Rejected by author: live preview badge plus formatting on `blur` gives immediate visual feedback without fighting cursor edits or truncating input.
+*   **Cons**: Mutating the input value on every keystroke causes cursor jumps on mobile keyboards, prevents single-keystroke deletion past auto-inserted hyphens, and truncates characters if the user types before selecting the right plate type.
+*   **Reason for Rejection**: Live preview badge plus conditional formatting on `blur` gives immediate visual feedback without fighting cursor edits or truncating input.
 
 ### Alternative B: Immediate Multi-Country European Rulebook (DE, BE, IT, ES, etc.)
 
 *   **Pros**: Country-specific placeholders and soft warnings for every foreign car parked in Tunisia or France.
 *   **Cons**: European plate formats differ significantly (`B-AB 1234` in Germany vs. `1-ABC-123` in Belgium vs. `AA-123-AA` in France), creating ongoing regex maintenance for low-volume edge cases.
-*   **Reason for Rejection**: Rejected by author: starting with `France`, `Tunisia (Standard)`, `Tunisia (RS)`, and a photo-backed `Non-standard / Foreign` option covers foreign vehicles today without maintenance overhead.
+*   **Reason for Rejection**: Starting with `France`, `Tunisia (Standard)`, `Tunisia (RS)`, and `Non-standard / Foreign` covers foreign vehicles today without maintenance overhead.
 
 ### Alternative C: Scoped-Only Lookup (`plateKey` Only, No Unscoped `plateNumberNormalized` Index)
 
-*   **Pros**: Eliminates all possibility of cross-origin match overlap in queries.
-*   **Cons**: If an enforcement agent in a hurry logs a Tunisian car under `Non-standard / Foreign` (`OTHER__1234567`) while the owner registered it under `Tunisia Standard` (`TN_STD__1234567`), report-to-owner matching and filtered police searches miss the link.
-*   **Reason for Rejection**: Rejected by author: storing both `plateKey` (scoped uniqueness) and `plateNumberNormalized` (unscoped search/matching) prevents registration collisions while preserving cross-origin lookup.
+*   **Pros**: Prevents cross-origin match overlap in queries.
+*   **Cons**: If an enforcement agent erroneously logs a Tunisian car under `Non-standard / Foreign` (`OTHER__1234567`) while the owner registered it under `Tunisia (Standard)` (`TN_STD__123-4567`), report-to-owner matching and police searches miss the link.
+*   **Reason for Rejection**: Storing both `plateKey` (scoped uniqueness) and `plateNumberNormalized` (unscoped search/matching) prevents registration collisions while preserving cross-origin lookup.
 
 ### Alternative D: `plateKey` as Deterministic `car.id` or Separate `plate_locks` Collection
 
 *   **Pros**: Atomic uniqueness at the Firestore document level without relying on transaction query semantics.
 *   **Cons**: Using `plateKey` as `car.id` collides when re-registering a previously `rejected` or `archived` plate; maintaining a separate `plate_locks` collection adds another collection that must be kept in sync across every rejection, archival, and deletion flow.
-*   **Reason for Rejection**: Rejected by author: querying `plateKey` on `cars` with auto-generated `car.id` avoids migration of legacy French vehicles and requires no extra lock collection.
-
---------------------------------------------------------------------------------
+*   **Reason for Rejection**: Querying `plateKey` on `cars` with auto-generated `car.id` avoids migration of legacy French vehicles and requires no extra lock collection.
 
 ## Non-Functional Requirements
 
-*   **Security & Input Bounds:** Backend Cloud Functions must enforce a strict 2–15 character `[A-Z0-9]` limit on `plateNumberNormalized`, validate `plateType` against the known enum, and verify storage path ownership (`carteGrise/<uid>/...` or `reports/<uid>/...`) whenever `plateType === 'OTHER'`.
-*   **Backward Compatibility:** Legacy `cars` and `reports` documents without `plateType` or `plateKey` must be treated as `FR` on read, and `FirestoreCarRepository` must preserve its `plateNumberNormalized` and `getById(normalized)` fallbacks for existing French vehicles.
-*   **Bundle Size:** `plateRules.ts` must remain zero-dependency TypeScript so adding new countries does not increase Nuxt client bundle size with external i18n/regex libraries.
+*   **Security & Input Bounds:** Backend Cloud Functions enforce a 2–15 character `[A-Z0-9]` limit on `plateNumberNormalized` and validate `plateType` against the known enum. Existing `carteGriseUrl` and report photo path validations remain unconditional.
+*   **Backward Compatibility:** Legacy `cars` and `reports` documents without `plateType`, `plateKey`, or `plateNumberNormalized` default to `plateType: 'FR'` on read, and `FirestoreCarRepository` preserves its `plateNumberNormalized` and `getById(normalized)` fallbacks for existing French vehicles (filtering out non-`'FR'` cars).
+*   **Bundle Size:** `plateRules.ts` remains zero-dependency TypeScript so adding new countries does not add external libraries to the Nuxt client bundle.
 
 --------------------------------------------------------------------------------
 
@@ -166,57 +150,53 @@ To avoid mobile cursor jumps and character truncation when switching plate types
 
 ### Target Files to Create/Modify
 
-#### 1. `functions/src/domain/value-objects/plateRules.ts` (Create) & `front/app/utils/plateRules.ts` (Create)
-*   **Type / Scope**: Shared declarative rule registry (mirrored zero-dependency TypeScript modules for Firebase Functions and Nuxt frontend).
-*   **Proposed Changes**: Define `PlateType = 'FR' | 'TN_STD' | 'TN_RS' | 'OTHER'`, `CountryCode = 'FR' | 'TN' | 'OTHER'`, and `PLATE_RULES: Record<PlateType, PlateRule>`. Each rule provides `countryCode`, `labelKey` (i18n key), `placeholder`, `hintKey`, `stripTokens` (BiDi removal + `تونس` and `\b(TUN|TN)\b` for `TN_STD`; `\bRS\b` and `ن ت` / `نت` for `TN_RS`), `softRegex`, `formatDisplay(normalized)`, and `requiresPhoto`. Export `normalizePlateForType(raw, plateType)`, `buildPlateKey(plateType, normalized)`, and `validateSoftPlate(raw, plateType)`.
-
-#### 2. `functions/src/domain/value-objects/plate.ts` (Modify)
+#### 1. `functions/src/domain/value-objects/plate.ts` (Modify)
 *   **Type / Scope**: Backend domain value object.
-*   **Proposed Changes**: Keep `normalizePlate(plateNumber)` for unscoped `[A-Z0-9]` normalization, and add `isValidPlateType(type)` and `isValidBaselinePlate(normalized)` enforcing 2–15 alphanumeric characters instead of `FRENCH_PLATE_NORMALIZED_REGEX`. Preserve existing storage path validators (`isValidRegistrationPath`, `isValidReportPath`).
+*   **Proposed Changes**: Export `PlateType` (`'FR' | 'TN_STD' | 'TN_RS' | 'OTHER'`), `CountryCode` (`'FR' | 'TN' | 'OTHER'`), `isValidPlateType(type)`, `isValidBaselinePlate(normalized)` (2–15 `[A-Z0-9]` chars), `deriveCountryCode(plateType)`, and `normalizePlateForType(raw, plateType)` returning `{ normalized, canonical, plateKey, displayPlate }` (preserving `TN_STD` group boundaries and keeping `OTHER` raw trimmed uppercase). Keep `normalizePlate` and `isValidPlateFormat` (used for French format checks and legacy tests), plus all existing storage path validators.
+
+#### 2. `front/app/utils/plateRules.ts` (Create) & `front/app/composables/useVehicleValidation.ts` (Modify)
+*   **Type / Scope**: Frontend plate rule registry and Nuxt validation composable.
+*   **Proposed Changes**: Define `PLATE_RULES` with `labelKey`, `placeholder`, `hintKey`, `softRegex`, and formatting/normalization helpers matching `functions/src/domain/value-objects/plate.ts`. Update `useVehicleValidation.ts` to expose `PLATE_RULES`, `normalizePlate` (kept for backward compatibility), `normalizePlateForType`, `formatPlateOnBlur`, `getPlatePreview`, `getSoftPlateWarning`, and `isBaselinePlateValid`.
 
 #### 3. `functions/src/domain/entities/car.entity.ts` & `functions/src/domain/entities/report.entity.ts` (Modify)
-*   **Type / Scope**: Domain entities.
-*   **Proposed Changes**: Add optional `plateType?: PlateType`, `countryCode?: CountryCode`, and `plateKey?: string` to `Car` and `Report` interfaces (optional on read for backward compatibility with legacy `FR` documents).
+*   **Type / Scope**: Backend domain entities.
+*   **Proposed Changes**: Add optional `plateType?: PlateType` and `plateKey?: string` to `Car` and `Report`, and add optional `plateNumberNormalized?: string` to `Report`.
 
 #### 4. `functions/src/domain/repositories/car.repository.ts` & `functions/src/infrastructure/adapters/persistence/FirestoreCarRepository.ts` (Modify)
 *   **Type / Scope**: Persistence port and Firestore adapter.
-*   **Proposed Changes**: Add `getByPlateKey(plateKey: string, plateType: PlateType, normalizedPlate: string, tx?: TransactionContext): Promise<Car | null>`. Query `cars` by `where('plateKey', '==', plateKey)` excluding `archived` and `rejected`. When `plateType === 'FR'` and no `plateKey` match exists, fall back to `plateNumberNormalized` and `getById(normalizedPlate)` for legacy French cars. Keep `getAllByPlateNumber` querying `plateNumberNormalized` across all origins.
+*   **Proposed Changes**: Add `getByPlateKey(plateKey: string, plateType: PlateType, normalizedPlate: string, tx?: TransactionContext): Promise<Car | null>`. Query `cars` by `where('plateKey', '==', plateKey)` excluding `archived` and `rejected` (preferring `active` first, matching `getByPlateNumber`). When `plateType === 'FR'` and no `plateKey` match exists, fall back to `plateNumberNormalized` (ignoring docs with a non-`'FR'` `plateType`) and `getById(normalizedPlate)`. Keep `getAllByPlateNumber` querying `plateNumberNormalized` across all origins.
 
 #### 5. `functions/src/application/usecases/car/add-car.ts` & `functions/src/application/usecases/car/check-plate.ts` (Modify)
 *   **Type / Scope**: Car application use cases.
-*   **Proposed Changes**: Accept `plateType` (default `'FR'`) in request payloads. Normalize via `normalizePlateForType`, enforce `isValidBaselinePlate`, require valid `carteGrisePath` when `plateType === 'OTHER'`, compute `plateKey` and `displayPlate`, and check uniqueness via `getByPlateKey`. Persist `plateType`, `countryCode`, `plateKey`, `plateNumber` (`displayPlate`), and `plateNumberNormalized`.
+*   **Proposed Changes**: Accept optional `plateType?: PlateType` (default `'FR'`) in `AddCarRequest` and `CheckPlateAvailabilityUseCase`. Normalize via `normalizePlateForType`, enforce `isValidBaselinePlate`, check uniqueness via `getByPlateKey`, and in `AddCarUseCase` switch `car.id` to `this.carRepository.generateId()`. Persist `plateType`, `plateKey`, `plateNumber` (`displayPlate`), and `plateNumberNormalized` (keeping `carteGriseUrl` unconditional).
 
-#### 6. `functions/src/application/usecases/report/create-report.ts` & `functions/src/application/usecases/report/update-report-plate.ts` (Modify)
-*   **Type / Scope**: Report application use cases.
-*   **Proposed Changes**: Accept `plateType` (default `'FR'`). Replace strict French regex checks with `isValidBaselinePlate` and `isValidPlateType`. When `plateType === 'OTHER'`, verify at least one valid evidence photo path is present on the report (including existing report photos during `update-report-plate`). Persist `plateType`, `countryCode`, `plateKey`, `plateNumber` (`displayPlate`), and `plateNumberNormalized`.
+#### 6. `functions/src/application/usecases/report/create-report.ts`, `update-report-plate.ts`, & `fine/issue-fine.ts` (Modify)
+*   **Type / Scope**: Report and fine application use cases.
+*   **Proposed Changes**: Accept optional `plateType?: PlateType` (default `'FR'`) in `create-report.ts` and `update-report-plate.ts` (`UpdatePendingReportPlateUseCase`). Replace `isValidPlateFormat` with `isValidBaselinePlate` + `isValidPlateType`. In `update-report-plate.ts`, update the L54 no-op guard to also check `plateType !== (report.plateType ?? 'FR')`. Persist `plateType`, `plateKey`, `plateNumber`, and `plateNumberNormalized`. In `issue-fine.ts` (or vehicle matching helper), prefer exact `plateKey` match first before falling back to an unambiguous single-match `plateNumberNormalized`.
 
-#### 7. `firestore.indexes.json` (Modify)
-*   **Type / Scope**: Firestore index configuration.
-*   **Proposed Changes**: Add a single-field or composite index on `cars.plateKey` (and `reports.plateKey` if filtered queries are added) so `getByPlateKey` queries execute without missing-index errors.
+#### 7. `front/app/stores/cars.ts` & `front/app/stores/reports.ts` (Modify)
+*   **Type / Scope**: Pinia stores and Firestore converters.
+*   **Proposed Changes**: Add optional `plateType` and `plateKey` to frontend `Car`/`Report` interfaces (and `plateNumberNormalized` to `Report`), update `carConverter` and `normalizeReportFromFirestore`, pass `plateType` in `checkPlate`, `addCar`, and `updatePendingReportPlate`, and update `getCarByPlate` to query `plateNumberNormalized` using candidate token-stripped normalization.
 
-#### 8. `front/app/composables/useVehicleValidation.ts` (Modify)
-*   **Type / Scope**: Nuxt validation composable.
-*   **Proposed Changes**: Replace `formatFrenchPlate` and strict `isFrenchPlateValid` with `plateRules.ts`-backed helpers: `formatPlatePreview(raw, plateType)`, `formatPlateOnBlur(raw, plateType)`, `getSoftPlateWarning(raw, plateType)`, and `normalizePlateForType(raw, plateType)`.
-
-#### 9. `front/app/components/molecules/PlateInputField.vue` (Create)
+#### 8. `front/app/components/molecules/PlateInputField.vue` (Create)
 *   **Type / Scope**: Reusable Nuxt UI molecule.
-*   **Proposed Changes**: Encapsulate the compact 4-option `plateType` selector (`France`, `Tunisia (Standard)`, `Tunisia (RS)`, `Non-standard / Foreign`), text input with dynamic placeholder and Tunisian helper hint, live formatted preview badge while typing, `onBlur` canonical formatting, and calm amber soft-warning message (non-blocking).
+*   **Proposed Changes**: Encapsulate the 4-option `plateType` selector (`FR`, `TN_STD`, `TN_RS`, `OTHER`), text input with dynamic placeholder and Tunisian helper hint, live formatted preview badge while typing, `onBlur` conditional formatting, baseline 2–15 char validation error, and amber non-blocking soft warning.
 
-#### 10. `front/app/components/organisms/OwnerAddCarModal.vue` & `front/app/components/organisms/AgentNewReportModal.vue` (Modify)
-*   **Type / Scope**: Owner and agent entry modals (plus report plate-edit modal if separate).
-*   **Proposed Changes**: Replace the bare plate text input with `PlateInputField.vue`. Send `plateType` in API payloads (`checkPlate`, `addCar`, `createReport`, `updateReportPlate`). Gate submission on `plateType === 'OTHER'` only if the required `carteGrise` (owner) or evidence photo (agent) is missing.
+#### 9. `OwnerAddCarModal.vue`, `AgentNewReportModal.vue`, `front/app/pages/agent/index.vue`, & `front/app/pages/police/index.vue` (Modify)
+*   **Type / Scope**: Frontend forms and police search/fine UI.
+*   **Proposed Changes**: Integrate `PlateInputField.vue` into `OwnerAddCarModal.vue`, `AgentNewReportModal.vue`, the inline plate-edit modal in `front/app/pages/agent/index.vue`, and `fineForm.plateNumber` in `front/app/pages/police/index.vue`. Update `filterList` in `front/app/pages/police/index.vue` to normalize search terms (stripping `TUN`/`TN`/`تونس`/`RS` candidate tokens) against `plateNumberNormalized` and `plateNumber`.
 
-#### 11. `front/app/components/molecules/PoliceSearchBar.vue` & Vehicle/Report Cards (Modify)
-*   **Type / Scope**: Police search and display components.
-*   **Proposed Changes**: Keep `PoliceSearchBar.vue` unrestricted (queries `plateNumberNormalized` without requiring `plateType` or photo). Render a small origin badge (`FR`, `TN`, `RS`, `Foreign`) on search results, car cards, and report cards based on `plateType` / `countryCode` (defaulting legacy docs to `FR`).
+#### 10. `OwnerCarCard.vue`, `OwnerFineCard.vue`, `PoliceReportsTab.vue`, `PoliceCarsTab.vue`, & `front/i18n/locales/*.json` (Modify)
+*   **Type / Scope**: Origin badges and localization (`front/i18n/locales/en.json`, `front/i18n/locales/fr.json`).
+*   **Proposed Changes**: Render an origin badge (`FR`, `TN`, `RS`, `Foreign`) derived from `plateType` (defaulting legacy docs to `FR`) and add i18n keys for plate type labels, Tunisian guidance, soft warnings, and badges.
 
-#### 12. `front/i18n/locales/*.json` (Modify)
-*   **Type / Scope**: Frontend localization files.
-*   **Proposed Changes**: Add translation keys for the 4 plate types, the Tunisian left/right-of-`تونس` helper text, soft-warning messages, and origin badges.
-
-#### 13. Unit & Emulator Tests (Create / Modify)
-*   **Type / Scope**: `functions/tests/unit/plate-rules.spec.ts` (Create), `functions/tests/unit/add-car.spec.ts` / `check-plate.spec.ts` / `create-report.spec.ts` / `update-report-plate.spec.ts` (Modify), and `front/tests/plateValidation.spec.ts` (Create).
-*   **Proposed Changes**: Test BiDi stripping, `تونس`/`TUN`/`TN` token-boundary stripping (verifying foreign plates containing `TN` are untouched), `TN_RS` formatting, soft-warning edge cases, `OTHER` photo enforcement, `plateKey` uniqueness with `FR` legacy fallback, and cross-origin `plateNumberNormalized` search.
+#### 11. Unit & Cypress E2E Tests (Create / Modify)
+*   **Type / Scope**:
+    *   `functions/tests/unit/plate-rules.spec.ts` (Create) & `functions/tests/unit/add-car.spec.ts` (Create)
+    *   `functions/tests/unit/check-plate.spec.ts`, `create-report.spec.ts`, `update-report-plate.spec.ts`, `car-repository-plate.spec.ts` (Modify)
+    *   `front/tests/plateValidation.spec.ts` (Create — includes parity check against backend normalization/keying)
+    *   `e2e/cypress/e2e/country-plate-ux.cy.ts` (Create) & `e2e/cypress/support/helpers.ts` (Modify if `cleanupRunData` needs `plateKey`/auto-ID cleanup support)
+*   **Proposed Changes**: Unit tests cover BiDi stripping, `TN_STD` boundary preservation (`12-3456` vs `123-456`), spaceless `123TUN4567`, `TN_RS`, soft-warning non-blocking, `plateKey` uniqueness with `FR` fallback, and `plateKey`-first fine matching. Cypress E2E tests verify owner registration of Tunisian (`TN_STD`, `TN_RS`) and `Non-standard / Foreign` plates, soft-warning submission on mismatched `FR` plates, agent reporting/plate-editing across origins, and police cross-origin search.
 
 ### Verification Plan
 
@@ -229,8 +209,8 @@ To avoid mobile cursor jumps and character truncation when switching plate types
 *   **Static Analysis & Linting**:
     *   Backend: `cd functions && npm run lint` (`eslint .`)
     *   Frontend: `cd front && npm run lint` (`eslint .`)
-*   **E2E/Integration**:
-    *   Emulator tests: `cd functions && npm run test:emulator` (`vitest run tests/emulator`) verifying `plateKey` queries and `firestore.indexes.json` compatibility.
+*   **E2E / Cypress**:
+    *   Cypress E2E: run `e2e/cypress/e2e/country-plate-ux.cy.ts` and existing `vehicle-registration-and-triage.cy.ts` / `vehicle-and-enforcement-handoff.cy.ts` specs against staging/local environment.
 
 --------------------------------------------------------------------------------
 

@@ -1,46 +1,80 @@
-export const normalizePlate = (plate: string) => {
-  return String(plate || '').toUpperCase().replace(/[^A-Z0-9]/g, '')
+import {
+  PLATE_RULES,
+  PLATE_TYPE_OPTIONS,
+  deriveCountryCode,
+  extractSearchPlateCandidates,
+  isBaselinePlateValid,
+  matchesSoftPlatePattern,
+  normalizePlate,
+  normalizePlateForType,
+  type CountryCode,
+  type NormalizedPlateResult,
+  type PlateRule,
+  type PlateType,
+} from '~/utils/plateRules'
+
+export {
+  PLATE_RULES,
+  PLATE_TYPE_OPTIONS,
+  deriveCountryCode,
+  extractSearchPlateCandidates,
+  isBaselinePlateValid,
+  matchesSoftPlatePattern,
+  normalizePlate,
+  normalizePlateForType,
 }
+export type { CountryCode, NormalizedPlateResult, PlateRule, PlateType }
 
 export const useVehicleValidation = () => {
-  const frenchPlateRegex = /^([A-Z]{2}[-\s]?\d{3}[-\s]?[A-Z]{2}|\d{1,4}[-\s]?[A-Z]{2,3}[-\s]?\d{2,3})$/i
+  const formatPlateOnBlur = (raw: string, plateType: PlateType = 'FR'): string => {
+    const trimmed = String(raw ?? '').trim()
+    if (!trimmed) return ''
+    if (!matchesSoftPlatePattern(trimmed, plateType)) {
+      return trimmed.toUpperCase()
+    }
+    return normalizePlateForType(trimmed, plateType).displayPlate
+  }
 
-  const isFrenchPlateValid = (plate: string) => {
+  const getPlatePreview = (raw: string, plateType: PlateType = 'FR'): string => {
+    const trimmed = String(raw ?? '').trim()
+    if (!trimmed) return ''
+    if (!matchesSoftPlatePattern(trimmed, plateType)) return ''
+    return normalizePlateForType(trimmed, plateType).displayPlate
+  }
+
+  const getSoftPlateWarningKey = (raw: string, plateType: PlateType = 'FR'): string | null => {
+    const trimmed = String(raw ?? '').trim()
+    if (!trimmed) return null
+    const { normalized } = normalizePlateForType(trimmed, plateType)
+    if (!isBaselinePlateValid(normalized)) return null
+    if (matchesSoftPlatePattern(trimmed, plateType)) return null
+    return PLATE_RULES[plateType].softWarningKey ?? null
+  }
+
+  const isPlateBaselineValid = (raw: string, plateType: PlateType = 'FR'): boolean => {
+    const { normalized } = normalizePlateForType(raw, plateType)
+    return isBaselinePlateValid(normalized)
+  }
+
+  const isFrenchPlateValid = (plate: string): boolean => {
     if (!plate) return false
-    return frenchPlateRegex.test(plate.trim())
+    return matchesSoftPlatePattern(plate.trim(), 'FR')
   }
 
-  const formatFrenchPlate = (val: string) => {
-    const cleaned = normalizePlate(val)
-
-    // If it starts with 2 letters (SIV format or generic XX-YYY-ZZ)
-    if (/^[A-Z]{2}/.test(cleaned) && cleaned.length > 2) {
-      if (cleaned.length <= 5) {
-        return `${cleaned.slice(0, 2)}-${cleaned.slice(2)}`
-      }
-      else {
-        return `${cleaned.slice(0, 2)}-${cleaned.slice(2, 5)}-${cleaned.slice(5, 7)}`
-      }
-    }
-
-    // If it starts with numbers (FNI format: 1234 AB 56)
-    if (/^[0-9]+/.test(cleaned)) {
-      const match = cleaned.match(/^(\d{1,4})([A-Z]{1,3})?(\d{1,3})?$/)
-      if (match) {
-        let res = match[1]
-        if (match[2]) res += '-' + match[2]
-        if (match[3]) res += '-' + match[3]
-        return res
-      }
-    }
-
-    return cleaned
-  }
+  const formatFrenchPlate = (val: string): string => formatPlateOnBlur(val, 'FR')
 
   return {
-    frenchPlateRegex,
+    PLATE_RULES,
+    PLATE_TYPE_OPTIONS,
     normalizePlate,
+    normalizePlateForType,
+    formatPlateOnBlur,
+    getPlatePreview,
+    getSoftPlateWarningKey,
+    isPlateBaselineValid,
     isFrenchPlateValid,
     formatFrenchPlate,
+    matchesSoftPlatePattern,
+    extractSearchPlateCandidates,
   }
 }

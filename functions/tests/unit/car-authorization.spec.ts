@@ -57,6 +57,19 @@ function makeRepos(seedCars: Car[] = [], seedUsers: User[] = []) {
       if (!existing) throw new DomainError('NOT_FOUND', 'Missing');
       cars.set(id, { ...existing, ...updates });
     },
+    async getByPlateKey(plateKey, plateType, normalizedPlate) {
+      const byKey = Array.from(cars.values()).find(
+        (c) => c.plateKey === plateKey && c.status !== 'archived' && c.status !== 'rejected'
+      );
+      if (byKey) return byKey;
+      if (plateType === 'FR') {
+        const legacy = cars.get(normalizedPlate);
+        if (legacy && (!legacy.plateType || legacy.plateType === 'FR') && legacy.status !== 'archived' && legacy.status !== 'rejected') {
+          return legacy;
+        }
+      }
+      return null;
+    },
     async addAuditLog(log) {
       audits.push(log);
     },

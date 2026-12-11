@@ -65,6 +65,20 @@ describe('US5: CheckPlateAvailabilityUseCase privacy & caller-relative eligibili
     const carRepo = {
       getByPlateNumber: async (plate: string) =>
         cars.get(plate.toUpperCase().replace(/[^A-Z0-9]/g, '')) ?? null,
+      getByPlateKey: async (plateKey: string, plateType: string, normalized: string) => {
+        for (const car of cars.values()) {
+          if (car.plateKey === plateKey && car.status !== 'archived' && car.status !== 'rejected') {
+            return car;
+          }
+        }
+        if (plateType === 'FR') {
+          const legacy = cars.get(normalized);
+          if (legacy && (!legacy.plateType || legacy.plateType === 'FR')) {
+            return legacy;
+          }
+        }
+        return null;
+      },
     } as unknown as CarRepository;
     const userRepo = {
       getById: async (uid: string) => users.get(uid) ?? null,
