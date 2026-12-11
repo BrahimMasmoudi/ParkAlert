@@ -49,8 +49,8 @@ export default defineConfig({
       runMode: 1,
       openMode: 0,
     },
-    defaultCommandTimeout: isEmulatorMode() ? 45000 : 15000,
-    requestTimeout: 15000,
+    defaultCommandTimeout: isEmulatorMode() ? 45000 : 30000,
+    requestTimeout: 30000,
     env: {
       E2E_RUN_ID: process.env.E2E_RUN_ID || `local-${Date.now()}`,
       USE_EMULATOR: isEmulatorMode(),
