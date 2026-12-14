@@ -167,6 +167,7 @@
         <MoleculesPlateInputField
           v-model="plateNumber"
           v-model:plate-type="plateType"
+          input-id="plate-input"
           size="xl"
           input-class="text-center text-2xl tracking-widest"
         />

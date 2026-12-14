@@ -23,6 +23,7 @@
     </div>
 
     <UInput
+      :id="inputId"
       :model-value="modelValue"
       :placeholder="currentRule.placeholder"
       :disabled="disabled"
@@ -82,12 +83,14 @@ const props = withDefaults(defineProps<{
   disabled?: boolean
   size?: 'sm' | 'md' | 'lg' | 'xl'
   inputClass?: string
+  inputId?: string
   showTypeSelector?: boolean
 }>(), {
   plateType: 'FR',
   disabled: false,
   size: 'lg',
   inputClass: '',
+  inputId: undefined,
   showTypeSelector: true,
 })
 
