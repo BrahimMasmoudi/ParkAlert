@@ -64,8 +64,17 @@ export default defineNuxtConfig({
       firebaseMessagingSenderId: process.env.NUXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
       firebaseAppId: process.env.NUXT_PUBLIC_FIREBASE_APP_ID,
       firebase: {
+        auth: {
+          enable: true,
+          enableEmulator: !['production', 'staging'].includes(process.env.ENVIRONMENT!),
+          emulatorPort: 9099,
+          emulatorHost: '127.0.0.1',
+        },
         firestore: {
           enable: true,
+          enableEmulator: !['production', 'staging'].includes(process.env.ENVIRONMENT!),
+          emulatorPort: 8080,
+          emulatorHost: '127.0.0.1',
         },
         functions: {
           enable: true,
