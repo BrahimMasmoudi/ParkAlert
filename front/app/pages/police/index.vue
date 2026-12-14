@@ -76,7 +76,7 @@
 
               <div class="flex items-start gap-2">
                 <div class="flex-1">
-                  <PlateInputField
+                  <MoleculesPlateInputField
                     v-model="fineForm.plateNumber"
                     v-model:plate-type="fineForm.plateType"
                     size="xl"

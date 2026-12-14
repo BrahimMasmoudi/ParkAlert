@@ -98,7 +98,7 @@
           />
 
           <UFormField :label="$t('agent.edit_plate.plate_label')">
-            <PlateInputField
+            <MoleculesPlateInputField
               v-model="editedPlate"
               v-model:plate-type="editedPlateType"
               size="xl"

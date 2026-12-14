@@ -164,7 +164,7 @@
           >
         </div>
 
-        <PlateInputField
+        <MoleculesPlateInputField
           v-model="plateNumber"
           v-model:plate-type="plateType"
           size="xl"

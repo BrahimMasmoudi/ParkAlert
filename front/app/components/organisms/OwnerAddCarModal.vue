@@ -14,7 +14,7 @@
           :help="transferMessage"
           class="sm:col-span-2"
         >
-          <PlateInputField
+          <MoleculesPlateInputField
             v-model="formState.plateNumber"
             v-model:plate-type="plateType"
             size="xl"

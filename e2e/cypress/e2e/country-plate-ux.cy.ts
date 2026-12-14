@@ -83,10 +83,10 @@ describe('Country-based license plate UX across Owner, Agent, and Police', () =>
 
     cy.get('[role="dialog"] input[type="file"]').eq(0).selectFile('cypress/fixtures/violation-sample.jpg', { force: true });
     cy.get('[role="dialog"] input[type="file"]').eq(1).selectFile('cypress/fixtures/violation-sample.jpg', { force: true });
-    cy.get('[role="dialog"]').contains('button', /Next|Continue/i).click();
+    cy.get('[role="dialog"]').contains('button', /Next|Continue|Suivant|Continuer/i).click();
 
-    cy.get('[role="dialog"] input[type="text"]').first().type('10 Avenue Habib Bourguiba');
-    cy.get('[role="dialog"]').contains('button', /Next|Continue/i).click();
+    cy.get('[role="dialog"] textarea').first().type('10 Avenue Habib Bourguiba');
+    cy.get('[role="dialog"]').contains('button', /Next|Continue|Suivant|Continuer/i).click();
 
     cy.get('[data-testid="plate-type-OTHER"]').click();
     cy.get('[role="dialog"] input').first().type(foreignPlate).blur();
