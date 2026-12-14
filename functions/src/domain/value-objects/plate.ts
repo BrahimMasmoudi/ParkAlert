@@ -66,14 +66,14 @@ export function normalizePlateForType(raw: string, plateType: PlateType = 'FR'):
         left = numericGroups[0];
         right = numericGroups.slice(1).join('');
       } else if (/^\d{5,7}$/.test(normalized)) {
-        left = normalized.slice(0, normalized.length - 4);
-        right = normalized.slice(-4);
+        left = normalized.slice(0, 4);
+        right = normalized.slice(4);
       }
     }
 
-    const isStandardTn = /^\d{1,3}$/.test(left) && /^\d{1,4}$/.test(right);
+    const isStandardTn = /^\d{1,4}$/.test(left) && /^\d{1,3}$/.test(right);
     const canonical = isStandardTn ? `${left}-${right}` : normalized;
-    const displayPlate = isStandardTn ? `${left} تونس ${right}` : upperRaw;
+    const displayPlate = isStandardTn ? `${left} \u200Eتونس\u200E ${right}` : upperRaw;
     return {
       normalized,
       canonical,

@@ -41,7 +41,7 @@ describe('AddCarUseCase', () => {
 
     const res = await uc.execute({
       userId: 'owner-1',
-      plateNumber: '123 TUN 4567',
+      plateNumber: '9999 TUN 123',
       plateType: 'TN_STD',
       brand: 'Peugeot',
       model: '208',
@@ -52,12 +52,12 @@ describe('AddCarUseCase', () => {
     expect(res).toEqual({ ok: true, carId: 'car-auto-1' });
     expect(createdCars[0]).toMatchObject({
       id: 'car-auto-1',
-      plateNumber: '123 تونس 4567',
-      plateNumberNormalized: '1234567',
+      plateNumber: '9999 \u200Eتونس\u200E 123',
+      plateNumberNormalized: '9999123',
       plateType: 'TN_STD',
-      plateKey: 'TN_STD__123-4567',
+      plateKey: 'TN_STD__9999-123',
     });
-    expect(carRepository.getByPlateKey).toHaveBeenCalledWith('TN_STD__123-4567', 'TN_STD', '1234567', {});
+    expect(carRepository.getByPlateKey).toHaveBeenCalledWith('TN_STD__9999-123', 'TN_STD', '9999123', {});
   });
 
   it('rejects duplicate plateKey and invalid plateType or baseline length', async () => {

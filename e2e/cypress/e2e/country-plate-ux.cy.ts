@@ -7,9 +7,10 @@ describe('Country-based license plate UX across Owner, Agent, and Police', () =>
   const policeUid = `e2e-${runId}-plate-police`;
 
   const suffix = String(Date.now()).slice(-4);
-  const tnRawInput = `123 TUN ${suffix}`;
-  const tnDisplay = `123 تونس ${suffix}`;
-  const tnNormalized = `123${suffix}`;
+  const tnSeries = suffix.slice(-3);
+  const tnRawInput = `${suffix} TUN ${tnSeries}`;
+  const tnDisplay = `${suffix} \u200Eتونس\u200E ${tnSeries}`;
+  const tnNormalized = `${suffix}${tnSeries}`;
 
   const frSoftPlate = `123-A-${suffix.slice(-2)}`;
   const frSoftNormalized = `123A${suffix.slice(-2)}`;

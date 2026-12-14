@@ -12,9 +12,9 @@ describe('front plateRules & parity with backend', () => {
   const parityCases: Array<[string, PlateType]> = [
     ['aa123bb', 'FR'],
     ['1234 ab 56', 'FR'],
-    ['123 TUN 4567', 'TN_STD'],
-    ['12 تونس 3456', 'TN_STD'],
-    ['1234567', 'TN_STD'],
+    ['9999 TUN 123', 'TN_STD'],
+    ['3456 تونس 12', 'TN_STD'],
+    ['9999123', 'TN_STD'],
     ['123456 RS', 'TN_RS'],
     ['tn-123-ab', 'OTHER'],
   ]
@@ -28,7 +28,7 @@ describe('front plateRules & parity with backend', () => {
     expect(matchesSoftPlatePattern('123-A-45', 'FR')).toBe(false)
     expect(isBaselinePlateValid(normalizePlateForType('123-A-45', 'FR').normalized)).toBe(true)
 
-    expect(matchesSoftPlatePattern('123 4567', 'TN_STD')).toBe(true)
+    expect(matchesSoftPlatePattern('9999 123', 'TN_STD')).toBe(true)
     expect(matchesSoftPlatePattern('123456', 'TN_RS')).toBe(true)
     expect(matchesSoftPlatePattern('B-AB 1234', 'OTHER')).toBe(true)
   })

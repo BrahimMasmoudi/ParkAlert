@@ -30,28 +30,28 @@ describe('plate value-object multi-origin rules', () => {
   });
 
   it('preserves Tunisian standard group boundaries and strips BiDi/TUN/TN/تونس tokens', () => {
-    const spaced = normalizePlateForType('\u200F12 TUN 3456\u200E', 'TN_STD');
-    const differentSplit = normalizePlateForType('123 تونس 456', 'TN_STD');
-    const spaceless = normalizePlateForType('123TUN4567', 'TN_STD');
+    const spaced = normalizePlateForType('\u200F3456 TUN 12\u200E', 'TN_STD');
+    const differentSplit = normalizePlateForType('345 تونس 126', 'TN_STD');
+    const spaceless = normalizePlateForType('9999TUN123', 'TN_STD');
 
     expect(spaced).toEqual({
-      normalized: '123456',
-      canonical: '12-3456',
-      plateKey: 'TN_STD__12-3456',
-      displayPlate: '12 تونس 3456',
+      normalized: '345612',
+      canonical: '3456-12',
+      plateKey: 'TN_STD__3456-12',
+      displayPlate: '3456 \u200Eتونس\u200E 12',
     });
     expect(differentSplit).toEqual({
-      normalized: '123456',
-      canonical: '123-456',
-      plateKey: 'TN_STD__123-456',
-      displayPlate: '123 تونس 456',
+      normalized: '345126',
+      canonical: '345-126',
+      plateKey: 'TN_STD__345-126',
+      displayPlate: '345 \u200Eتونس\u200E 126',
     });
     expect(spaced.plateKey).not.toBe(differentSplit.plateKey);
     expect(spaceless).toEqual({
-      normalized: '1234567',
-      canonical: '123-4567',
-      plateKey: 'TN_STD__123-4567',
-      displayPlate: '123 تونس 4567',
+      normalized: '9999123',
+      canonical: '9999-123',
+      plateKey: 'TN_STD__9999-123',
+      displayPlate: '9999 \u200Eتونس\u200E 123',
     });
   });
 

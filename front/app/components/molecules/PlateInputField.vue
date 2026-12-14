@@ -24,6 +24,7 @@
 
     <UInput
       :id="inputId"
+      dir="ltr"
       :model-value="modelValue"
       :placeholder="currentRule.placeholder"
       :disabled="disabled"

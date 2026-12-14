@@ -580,7 +580,7 @@
     },
     "warnings": {
       "FR": "Does not match a standard French plate (e.g. AB-123-CD). Double-check or switch origin.",
-      "TN_STD": "Does not match a standard Tunisian plate (e.g. 123 تونس 4567). Double-check or switch origin.",
+      "TN_STD": "Does not match a standard Tunisian plate (e.g. 9999 تونس 123). Double-check or switch origin.",
       "TN_RS": "Does not match a standard RS plate (e.g. 123456 RS). Double-check or switch origin."
     }
   }
