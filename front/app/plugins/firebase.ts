@@ -9,6 +9,8 @@ import {
     setUserProperties,
 } from 'firebase/analytics'
 import { connectFunctionsEmulator, getFunctions } from 'firebase/functions'
+import { connectAuthEmulator, getAuth } from 'firebase/auth'
+import { connectFirestoreEmulator } from 'firebase/firestore'
 import { useFirebaseApp, useFirestore, getCurrentUser, useFirebaseStorage } from 'vuefire'
 import { getMessaging } from 'firebase/messaging'
 import { initializeAppCheck, ReCaptchaV3Provider, CustomProvider, getToken } from 'firebase/app-check'
@@ -49,11 +51,25 @@ declare module '@vue/runtime-core' {
 
 export default defineNuxtPlugin(async ({ provide, $config }) => {
     const {
+        auth: authConfig,
+        firestore: firestoreConfig,
+        storage: storageConfig,
         functions: functionsConfig,
         analytics: analyticsConfig,
     } = $config.public.firebase
 
     const firebaseApp = useFirebaseApp()
+
+    if (import.meta.client) {
+        const authInstance = getAuth(firebaseApp)
+        if (authConfig?.enableEmulator && !authInstance.emulatorConfig) {
+            connectAuthEmulator(
+                authInstance,
+                `http://${authConfig.emulatorHost || '127.0.0.1'}:${authConfig.emulatorPort || 9099}`,
+                { disableWarnings: true },
+            )
+        }
+    }
 
     if (import.meta.client) {
         const siteKey = import.meta.env.VITE_FIREBASE_APP_CHECK_SITE_KEY || 'dummy-key'
@@ -118,8 +134,28 @@ export default defineNuxtPlugin(async ({ provide, $config }) => {
     provide('firestore', firestoreInstance)
     provide('storage', storageInstance)
 
-    if (import.meta.dev && import.meta.client) {
-        connectStorageEmulator(storageInstance, '127.0.0.1', 9199)
+    if (import.meta.client && firestoreConfig?.enableEmulator) {
+        try {
+            connectFirestoreEmulator(
+                firestoreInstance,
+                firestoreConfig.emulatorHost || '127.0.0.1',
+                firestoreConfig.emulatorPort || 8080,
+            )
+        } catch (e) {
+            console.debug('Firestore emulator already connected:', e)
+        }
+    }
+
+    if (import.meta.client && (storageConfig?.enableEmulator || import.meta.dev)) {
+        try {
+            connectStorageEmulator(
+                storageInstance,
+                storageConfig?.emulatorHost || '127.0.0.1',
+                storageConfig?.emulatorPort || 9199,
+            )
+        } catch (e) {
+            console.debug('Storage emulator already connected:', e)
+        }
     }
 
     if (functionsConfig.enable) {

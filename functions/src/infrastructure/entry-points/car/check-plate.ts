@@ -15,6 +15,7 @@ export const checkPlate = onCall(
     try {
       return await checkPlateAvailabilityUseCase.execute({
         plateNumber: request.data?.plateNumber,
+        plateType: request.data?.plateType,
         callerId: request.auth.uid,
       });
     } catch (error) {

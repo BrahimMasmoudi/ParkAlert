@@ -128,7 +128,7 @@ describe('CreateReportUseCase', () => {
     ).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
   });
 
-  it('rejects invalid plate format matching frontend frenchPlateRegex', async () => {
+  it('accepts non-standard plates under soft validation and rejects baseline length violations', async () => {
     const { reportRepository, userRepository, storagePort } = makeDeps();
     const useCase = new CreateReportUseCase(reportRepository as any, userRepository as any, storagePort);
 
@@ -136,6 +136,20 @@ describe('CreateReportUseCase', () => {
       useCase.execute({
         agentId: 'agent-1',
         plateNumber: '123-A-45',
+        plateType: 'FR',
+        address: 'Center',
+        photos: [
+          { path: 'reports/agent-1/a.jpg', slot: 'context' },
+          { path: 'reports/agent-1/b.jpg', slot: 'plate' },
+        ],
+      })
+    ).resolves.toMatchObject({ ok: true, reportId: 'rep-1' });
+
+    await expect(
+      useCase.execute({
+        agentId: 'agent-1',
+        plateNumber: 'A',
+        plateType: 'FR',
         address: 'Center',
         photos: [
           { path: 'reports/agent-1/a.jpg', slot: 'context' },

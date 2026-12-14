@@ -9,7 +9,7 @@ import { httpsCallable } from 'firebase/functions'
 import { useCollection, useFirestore } from 'vuefire'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { normalizePlate } from '~/composables/useVehicleValidation'
+import { extractSearchPlateCandidates, normalizePlate, type PlateType } from '~/composables/useVehicleValidation'
 import { getOptionalTimestampMillis, getTimestampMillis } from '~/utils/timestamp'
 
 export type CarStatus =
@@ -47,6 +47,8 @@ export interface Car {
   ownerId: string
   plateNumber: string
   plateNumberNormalized?: string
+  plateType?: PlateType
+  plateKey?: string
   brand: string
   model: string
   color: string
@@ -78,6 +80,8 @@ export const carConverter = {
       ownerId: data.ownerId || '',
       plateNumber: data.plateNumber || '',
       plateNumberNormalized: data.plateNumberNormalized,
+      plateType: data.plateType || 'FR',
+      plateKey: data.plateKey,
       brand: data.brand || '',
       model: data.model || '',
       color: data.color || '',
@@ -190,6 +194,7 @@ export const useCarsStore = defineStore('cars', () => {
 
   async function addCar(payload: {
     plateNumber: string
+    plateType?: PlateType
     brand: string
     model: string
     color: string
@@ -223,8 +228,8 @@ export const useCarsStore = defineStore('cars', () => {
     })
   }
 
-  async function checkPlate(plateNumber: string): Promise<CheckPlateResult> {
-    const res = await callFn('checkPlate', { plateNumber })
+  async function checkPlate(plateNumber: string, plateType: PlateType = 'FR'): Promise<CheckPlateResult> {
+    const res = await callFn('checkPlate', { plateNumber, plateType })
     return res.data as CheckPlateResult
   }
 
@@ -340,21 +345,33 @@ export const useCarsStore = defineStore('cars', () => {
     })
   }
 
-  async function getCarByPlate(plateNumber: string) {
-    const normalized = normalizePlate(plateNumber)
+  async function getCarByPlate(plateNumber: string, plateType?: PlateType) {
+    const candidates = extractSearchPlateCandidates(plateNumber).slice(0, 10)
+    const normalized = candidates[0] || normalizePlate(plateNumber)
     if (!normalized) return null
 
-    const q = query(
-      collection(db, 'cars').withConverter(carConverter),
-      where('plateNumberNormalized', '==', normalized),
-    )
     const { getDocs, doc, getDoc } = await import('firebase/firestore')
+    const q = candidates.length > 1
+      ? query(
+          collection(db, 'cars').withConverter(carConverter),
+          where('plateNumberNormalized', 'in', candidates),
+        )
+      : query(
+          collection(db, 'cars').withConverter(carConverter),
+          where('plateNumberNormalized', '==', normalized),
+        )
     const snap = await getDocs(q)
     const eligible = snap.docs
       .map(d => d.data())
       .filter(car => car.status !== 'archived' && car.status !== 'rejected')
 
     if (eligible.length > 0) {
+      if (plateType) {
+        const exactOrigin = eligible.filter(car => (car.plateType || 'FR') === plateType)
+        if (exactOrigin.length > 0) {
+          return exactOrigin.find(car => car.status === 'active') ?? exactOrigin[0]
+        }
+      }
       return eligible.find(car => car.status === 'active') ?? eligible[0]
     }
     if (!snap.empty) return null

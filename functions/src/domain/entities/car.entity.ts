@@ -1,3 +1,5 @@
+import type { PlateType } from '../value-objects/plate';
+
 export type CarStatus = 'activation_pending' | 'active' | 'rejected' | 'deletion_requested' | 'archived' | 'transfer_pending_owner' | 'transfer_pending_police';
 
 export interface Car {
@@ -5,6 +7,8 @@ export interface Car {
   ownerId: string;
   plateNumber: string;
   plateNumberNormalized: string;
+  plateType?: PlateType;
+  plateKey?: string;
   brand: string;
   model: string;
   color: string;

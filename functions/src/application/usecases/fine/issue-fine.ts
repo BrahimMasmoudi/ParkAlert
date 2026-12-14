@@ -9,7 +9,13 @@ import { TransactionRunner } from '../../../domain/repositories/transaction.port
 import { Fine } from '../../../domain/entities/fine.entity';
 import { Report } from '../../../domain/entities/report.entity';
 import { DomainError } from '../../../domain/errors/domain.error';
-import { normalizePlate } from '../../../domain/value-objects/plate';
+import {
+  isValidBaselinePlate,
+  isValidPlateType,
+  normalizePlate,
+  normalizePlateForType,
+  PlateType,
+} from '../../../domain/value-objects/plate';
 import {
   assertHasRole,
   assertNotSelfEnforcement,
@@ -20,6 +26,7 @@ export interface IssueFineRequest {
   reportId: string;
   ownerId: string;
   plateNumber: string;
+  plateType?: PlateType;
   expectedPlateNumber?: string;
   amount: number;
   notes?: string;
@@ -43,8 +50,12 @@ export class IssueFineUseCase {
       throw new DomainError('INVALID_ARGUMENT', 'reportId, ownerId, plateNumber, valid amount, and issuedBy are required');
     }
 
-    const normalizedPlate = normalizePlate(plateNumber);
-    if (!normalizedPlate) {
+    if (request.plateType !== undefined && !isValidPlateType(request.plateType)) {
+      throw new DomainError('INVALID_ARGUMENT', 'Invalid plateType');
+    }
+
+    const preliminaryNormalized = normalizePlate(plateNumber);
+    if (!preliminaryNormalized) {
       throw new DomainError('INVALID_ARGUMENT', 'Invalid plateNumber');
     }
 
@@ -59,9 +70,23 @@ export class IssueFineUseCase {
       if (report.status !== 'pending') {
         throw new DomainError('FAILED_PRECONDITION', 'Report has already been processed');
       }
+
+      const effectivePlateType: PlateType = request.plateType ?? report.plateType ?? 'FR';
+      const { normalized: normalizedPlate, plateKey, displayPlate } = normalizePlateForType(
+        plateNumber,
+        effectivePlateType
+      );
+      if (!isValidBaselinePlate(normalizedPlate)) {
+        throw new DomainError('INVALID_ARGUMENT', 'Invalid plateNumber');
+      }
+
+      const reportNormalized =
+        report.plateNumberNormalized ??
+        normalizePlateForType(report.plateNumber, report.plateType ?? 'FR').normalized;
       if (
         expectedPlateNumber !== undefined &&
-        normalizePlate(expectedPlateNumber) !== normalizePlate(report.plateNumber)
+        normalizePlate(expectedPlateNumber) !== reportNormalized &&
+        normalizePlateForType(expectedPlateNumber, report.plateType ?? 'FR').normalized !== reportNormalized
       ) {
         throw new DomainError(
           'FAILED_PRECONDITION',
@@ -69,7 +94,18 @@ export class IssueFineUseCase {
         );
       }
 
-      const car = await this.carRepository.getByPlateNumber(plateNumber, tx);
+      let car = await this.carRepository.getByPlateKey(plateKey, effectivePlateType, normalizedPlate, tx);
+      if (!car) {
+        const candidates = await this.carRepository.getAllByPlateNumber(plateNumber, tx);
+        const activeCandidates = candidates.filter((c) => c.status === 'active');
+        if (activeCandidates.length === 1) {
+          car = activeCandidates[0];
+        } else if (activeCandidates.length === 0 && candidates.length === 1) {
+          car = candidates[0];
+        } else if (candidates.length === 0) {
+          car = await this.carRepository.getByPlateNumber(plateNumber, tx);
+        }
+      }
       const plateOwnerIds = await collectPlateOwnerIds(
         this.carRepository,
         [plateNumber, report.plateNumber, report.originalPlateNumber],
@@ -91,8 +127,8 @@ export class IssueFineUseCase {
         throw new DomainError('FAILED_PRECONDITION', 'Cannot issue fine for an archived or rejected vehicle');
       }
 
-      const issuedPlateFormatted = String(plateNumber).toUpperCase().trim();
-      const officerChanged = normalizedPlate !== normalizePlate(report.plateNumber);
+      const issuedPlateFormatted = displayPlate;
+      const officerChanged = normalizedPlate !== reportNormalized;
       const earliestOriginal = report.originalPlateNumber ?? (officerChanged ? report.plateNumber : undefined);
 
       const reportUpdates: Partial<Report> = {

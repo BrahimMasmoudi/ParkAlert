@@ -1,6 +1,12 @@
 import { CarRepository } from '../../../domain/repositories/car.repository';
 import { UserRepository } from '../../../domain/repositories/user.repository';
 import { DomainError } from '../../../domain/errors/domain.error';
+import {
+  isValidBaselinePlate,
+  isValidPlateType,
+  normalizePlateForType,
+  PlateType,
+} from '../../../domain/value-objects/plate';
 import { assertHasRole } from '../shared/user-authorization';
 
 export type PlateIneligibilityReason =
@@ -20,16 +26,29 @@ export class CheckPlateAvailabilityUseCase {
     private readonly userRepository: UserRepository
   ) {}
 
-  async execute(request: { plateNumber: string; callerId: string }): Promise<CheckPlateResponse> {
+  async execute(request: {
+    plateNumber: string;
+    plateType?: PlateType;
+    callerId: string;
+  }): Promise<CheckPlateResponse> {
     const { plateNumber, callerId } = request;
+    const plateType: PlateType = request.plateType ?? 'FR';
     if (!plateNumber || !callerId) {
       throw new DomainError('INVALID_ARGUMENT', 'plateNumber and callerId are required');
+    }
+    if (!isValidPlateType(plateType)) {
+      throw new DomainError('INVALID_ARGUMENT', 'Invalid plateType');
+    }
+
+    const { normalized, plateKey } = normalizePlateForType(plateNumber, plateType);
+    if (!isValidBaselinePlate(normalized)) {
+      throw new DomainError('INVALID_ARGUMENT', 'Invalid plateNumber');
     }
 
     const caller = await this.userRepository.getById(callerId);
     assertHasRole(caller, 'owner', 'Only owners can check plate availability');
 
-    const car = await this.carRepository.getByPlateNumber(plateNumber);
+    const car = await this.carRepository.getByPlateKey(plateKey, plateType, normalized);
     if (!car) {
       return { available: true, eligibleForTransfer: false };
     }

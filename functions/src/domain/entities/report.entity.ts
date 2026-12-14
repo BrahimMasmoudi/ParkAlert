@@ -1,3 +1,5 @@
+import type { PlateType } from '../value-objects/plate';
+
 export type ReportStatus = 'pending' | 'investigated' | 'resolved';
 
 export type ReportPhotoSlot = 'context' | 'plate' | 'extra';
@@ -44,6 +46,9 @@ export interface Report {
   id?: string;
   agentId: string;
   plateNumber: string;
+  plateNumberNormalized?: string;
+  plateType?: PlateType;
+  plateKey?: string;
   location?: { lat: number; lng: number } | null;
   photos?: ReportPhoto[];
   photoUrl?: string;

@@ -38,6 +38,11 @@ describe('IssueFineUseCase', () => {
       update: vi.fn(),
     };
     const carRepository = {
+      getByPlateKey: vi.fn().mockResolvedValue({
+        id: 'AB123CD',
+        ownerId: 'owner-1',
+        status: 'active',
+      }),
       getByPlateNumber: vi.fn().mockResolvedValue({
         id: 'AB123CD',
         ownerId: 'owner-1',
@@ -111,6 +116,7 @@ describe('IssueFineUseCase', () => {
     const fineRepository = { create: vi.fn(), getById: vi.fn(), update: vi.fn(), hasUnpaidFines: vi.fn() };
     const userRepository = { getById: vi.fn().mockResolvedValue({ id: 'pol-1', roles: ['police', 'owner'] }), update: vi.fn() };
     const carRepository = {
+      getByPlateKey: vi.fn().mockResolvedValue({ ownerId: 'owner-1', status: 'rejected' }),
       getByPlateNumber: vi.fn().mockResolvedValue({ ownerId: 'owner-1', status: 'rejected' }),
       getAllByPlateNumber: vi.fn().mockResolvedValue([{ ownerId: 'owner-1', status: 'rejected' }]),
     };
@@ -176,6 +182,11 @@ describe('IssueFineUseCase', () => {
       update: vi.fn(),
     };
     const carRepository = {
+      getByPlateKey: vi.fn().mockResolvedValue({
+        id: 'CD222EF',
+        ownerId: 'owner-2',
+        status: 'active',
+      }),
       getByPlateNumber: vi.fn().mockResolvedValue({
         id: 'CD222EF',
         ownerId: 'owner-2',
