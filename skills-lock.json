@@ -64,6 +64,13 @@
       "source": "firebase/agent-skills",
       "sourceType": "github"
     },
+    "find-skills": {
+      "commit": "97dc068369c333513f644050f39315cb745d73d4",
+      "computedHash": "eef1286b68248a1e06278bc21833a44f61d0bc9bea17a3191cc2a254b15313c7",
+      "skillPath": "skills/find-skills/SKILL.md",
+      "source": "vercel-labs/skills",
+      "sourceType": "github"
+    },
     "firebase-ai-logic": {
       "computedHash": "e22efac826b53a06851af0f3e44263ed0ce7e24e171f5a6b5b942111605c38a4",
       "source": "firebase/agent-skills",
